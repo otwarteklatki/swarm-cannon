@@ -1,7 +1,7 @@
 // Package codex implements cartridge.Cartridge on top of the Codex CLI's
-// "codex exec --json" protocol. Only the personal codex cartridge is
-// registered directly. Dandelion delegates codex-animus through the same
-// factory with its separate CODEX_HOME.
+// "codex exec --json" protocol. Dandelion delegates codex-driver accounts
+// through the same factory, passing any account-specific CODEX_HOME via
+// RunSpec.Env.
 //
 // Codex's read-only sandbox still permits shell commands, so it cannot hold
 // cartridge.ToolReadOnly. ToolReadExec uses read-only and ToolReadWrite uses

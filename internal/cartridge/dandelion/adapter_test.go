@@ -3,6 +3,7 @@ package dandelion
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"os"
@@ -25,11 +26,20 @@ import (
 	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
-// routerShimScript is the fake "dandelion". It records DANDELION_DISABLE and
-// whether a Claude Code session marker reached it, then answers from files
-// in its own directory so a test can change the answer between calls.
+// routerShimScript is the fake "dandelion". "accounts --json" serves the
+// configured account list (or error) from files in its directory; "route"
+// records DANDELION_DISABLE and whether a Claude Code session marker reached
+// it, then answers from files so a test can change the answer between calls.
 const routerShimScript = `
 d="$SC_FAKEBIN_DIR"
+if [ "$1" = "accounts" ]; then
+  printf '%s' "${CLAUDECODE-unset}" > "$d/accounts-marker.$SC_FAKEBIN_SEQ"
+  printf '%s' "${SC_ROUTER_KNOB-unset}" > "$d/accounts-knob.$SC_FAKEBIN_SEQ"
+  if [ -f "$d/accounts-stderr" ]; then cat "$d/accounts-stderr" >&2; fi
+  if [ -f "$d/accounts" ]; then cat "$d/accounts"; fi
+  if [ -f "$d/accounts-exit" ]; then exit "$(cat "$d/accounts-exit")"; fi
+  exit 0
+fi
 printf '%s' "$DANDELION_DISABLE" > "$d/disable.$SC_FAKEBIN_SEQ"
 printf '%s' "${CLAUDECODE-unset}" > "$d/marker.$SC_FAKEBIN_SEQ"
 printf '%s' "${SC_ROUTER_KNOB-unset}" > "$d/knob.$SC_FAKEBIN_SEQ"
@@ -55,6 +65,12 @@ if [ -n "$SC_CLAUDE_FIXTURE" ]; then cat "$SC_CLAUDE_FIXTURE"; fi
 exit "${SC_CLAUDE_EXIT:-0}"
 `
 
+const codexShimScript = `
+printf '%s' "${CODEX_HOME-unset}" > "$SC_FAKEBIN_DIR/home.$SC_FAKEBIN_SEQ"
+if [ -n "$SC_CODEX_FIXTURE" ]; then cat "$SC_CODEX_FIXTURE"; fi
+exit "${SC_CODEX_EXIT:-0}"
+`
+
 const cursorShimScript = `
 if [ -n "$SC_CURSOR_FIXTURE" ]; then cat "$SC_CURSOR_FIXTURE"; fi
 exit 0
@@ -76,7 +92,19 @@ exit "${SC_KILO_EXIT:-0}"
 
 // fakes are the shims one test runs against.
 type fakes struct {
-	router, claude, cursor, kilo *testutil.Shim
+	router, claude, codex, cursor, kilo *testutil.Shim
+}
+
+// defaultTestAccounts is a small synthetic account table with made-up ids for
+// tests that do not need a custom table.
+func defaultTestAccounts(t *testing.T) []Account {
+	t.Helper()
+	return []Account{
+		{ID: "acct-a", Driver: DriverClaude, Vision: true},
+		{ID: "acct-alt", Driver: DriverClaude, Home: filepath.Join(t.TempDir(), "claude-alt")},
+		{ID: "acct-cur", Driver: DriverCursor},
+		{ID: "acct-kilo", Driver: DriverKilo},
+	}
 }
 
 // isolate gives the test a PATH with only the system tools the shims need,
@@ -86,11 +114,13 @@ func isolate(t *testing.T, withCursor bool) fakes {
 	t.Helper()
 	t.Setenv("PATH", "/usr/bin:/bin")
 	t.Setenv(disableEnv, "")
-	t.Setenv("CLAUDE_CONFIG_DIR", "/sc-env/claude-home")
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	require.NoError(t, os.Unsetenv("CLAUDE_CONFIG_DIR"))
 	f := fakes{
 		router: testutil.FakeBin(t, DefaultBinary, routerShimScript),
 		claude: testutil.FakeBin(t, "claude", claudeShimScript, testutil.WithStdinCapture()),
 	}
+	setAccounts(t, f.router, defaultTestAccounts(t))
 	if withCursor {
 		f.cursor = testutil.FakeBin(t, "cursor-agent", cursorShimScript, testutil.WithStdinCapture())
 	}
@@ -109,14 +139,35 @@ func writeFile(t *testing.T, path, content string) {
 	require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
 }
 
-// say makes the fake router print line and exit 0.
+func setAccounts(t *testing.T, router *testutil.Shim, accounts []Account) {
+	t.Helper()
+	data, err := json.Marshal(accounts)
+	require.NoError(t, err)
+	setAccountsJSON(t, router, string(data)+"\n")
+}
+
+func setAccountsJSON(t *testing.T, router *testutil.Shim, raw string) {
+	t.Helper()
+	writeFile(t, filepath.Join(router.Dir, "accounts"), raw)
+	_ = os.Remove(filepath.Join(router.Dir, "accounts-exit"))
+	_ = os.Remove(filepath.Join(router.Dir, "accounts-stderr"))
+}
+
+func failAccounts(t *testing.T, router *testutil.Shim, code int, stderr string) {
+	t.Helper()
+	writeFile(t, filepath.Join(router.Dir, "accounts-exit"), strconv.Itoa(code))
+	writeFile(t, filepath.Join(router.Dir, "accounts-stderr"), stderr)
+	_ = os.Remove(filepath.Join(router.Dir, "accounts"))
+}
+
+// say makes the fake router print line and exit 0 for "route".
 func say(t *testing.T, router *testutil.Shim, line string) {
 	t.Helper()
 	writeFile(t, filepath.Join(router.Dir, "line"), line+"\n")
 	_ = os.Remove(filepath.Join(router.Dir, "exit"))
 }
 
-// fail makes the fake router exit code with stderr.
+// fail makes the fake router exit code with stderr for "route".
 func fail(t *testing.T, router *testutil.Shim, code int, stderr string) {
 	t.Helper()
 	writeFile(t, filepath.Join(router.Dir, "exit"), strconv.Itoa(code))
@@ -130,6 +181,49 @@ func recorded(t *testing.T, s *testutil.Shim, name string, seq int) string {
 	data, err := os.ReadFile(filepath.Join(s.Dir, name+"."+strconv.Itoa(seq)))
 	require.NoError(t, err)
 	return string(data)
+}
+
+func accountCalls(t *testing.T, router *testutil.Shim) [][]string {
+	t.Helper()
+	var out [][]string
+	for _, args := range router.ArgLists(t) {
+		if len(args) > 0 && args[0] == accountsSubcommand {
+			out = append(out, args)
+		}
+	}
+	return out
+}
+
+func routeCalls(t *testing.T, router *testutil.Shim) [][]string {
+	t.Helper()
+	var out [][]string
+	for _, args := range router.ArgLists(t) {
+		if len(args) > 0 && args[0] == routeSubcommand {
+			out = append(out, args)
+		}
+	}
+	return out
+}
+
+// routeCallSeq returns the 1-based SC_FAKEBIN_SEQ of the nth (1-based) route call.
+func routeCallSeq(t *testing.T, router *testutil.Shim, n int) int {
+	t.Helper()
+	seen := 0
+	for i, args := range router.ArgLists(t) {
+		if len(args) > 0 && args[0] == routeSubcommand {
+			seen++
+			if seen == n {
+				return i + 1
+			}
+		}
+	}
+	t.Fatalf("router had only %d route call(s), want #%d", seen, n)
+	return 0
+}
+
+func routeRecorded(t *testing.T, router *testutil.Shim, name string, n int) string {
+	t.Helper()
+	return recorded(t, router, name, routeCallSeq(t, router, n))
 }
 
 // firings returns the argument lists of a shim's session calls (probes
@@ -169,6 +263,14 @@ func newAdapter(t *testing.T, cfg config.Cartridge) (*Adapter, *bytes.Buffer, *f
 	return a, &logs, clock
 }
 
+// seedAccounts populates a's cached account list directly for unit tests that
+// exercise policy or delegation without spawning a fake dandelion binary.
+func seedAccounts(a *Adapter, accounts ...Account) {
+	a.accountsOnce.Do(func() {
+		a.accounts = append([]Account(nil), accounts...)
+	})
+}
+
 type fakeClock struct {
 	mu sync.Mutex
 	t  time.Time
@@ -202,6 +304,10 @@ func spec(t *testing.T, policy cartridge.ToolPolicy, env map[string]string) cart
 // okEnv makes the fake claude replay a successful session.
 func okEnv(t *testing.T) map[string]string {
 	return map[string]string{"SC_CLAUDE_FIXTURE": fixture(t, "claude", "text-reply.jsonl")}
+}
+
+func okCodexEnv(t *testing.T) map[string]string {
+	return map[string]string{"SC_CODEX_FIXTURE": fixture(t, "codex", "success.jsonl")}
 }
 
 func okKiloEnv(t *testing.T) map[string]string {
@@ -258,33 +364,189 @@ func TestNew_Modes(t *testing.T) {
 }
 
 func TestParseRoute(t *testing.T) {
-	r, err := ParseRoute("claude-fable-5-1 max claude")
+	r, err := ParseRoute("claude-fable-5-1 max acct-a")
 	require.NoError(t, err)
-	assert.Equal(t, Route{Model: "claude-fable-5-1", Effort: "max", Account: "claude"}, r)
-	assert.Equal(t, "claude-fable-5-1 max claude", r.String())
-	r, err = ParseRoute("auto cursor")
+	assert.Equal(t, Route{Model: "claude-fable-5-1", Effort: "max", Account: "acct-a"}, r)
+	assert.Equal(t, "claude-fable-5-1 max acct-a", r.String())
+	r, err = ParseRoute("auto acct-cur")
 	require.NoError(t, err)
-	assert.Equal(t, Route{Model: "auto", Account: "cursor"}, r)
-	assert.Equal(t, "auto cursor", r.String())
-	for _, bad := range []string{"", "claude", "a b c d"} {
+	assert.Equal(t, Route{Model: "auto", Account: "acct-cur"}, r)
+	assert.Equal(t, "auto acct-cur", r.String())
+	for _, bad := range []string{"", "acct-a", "a b c d"} {
 		_, err := ParseRoute(bad)
 		assert.Error(t, err, bad)
 	}
 }
 
+// TestRun_DynamicAccountsContract exercises the exact accounts contract:
+// acct-a (claude, vision:true, no home), acct-b (codex, explicit home), and
+// acct-c (unsupported driver).
+func TestRun_DynamicAccountsContract(t *testing.T) {
+	f := isolate(t, false)
+	f.codex = testutil.FakeBin(t, "codex", codexShimScript, testutil.WithStdinCapture())
+	codexHome := filepath.Join(t.TempDir(), "codex-b")
+	raw := `[{"id":"acct-a","driver":"claude","vision":true},{"id":"acct-b","driver":"codex","home":` + strconv.Quote(codexHome) + `},{"id":"acct-c","driver":"nosuchcli"}]`
+	setAccountsJSON(t, f.router, raw+"\n")
+
+	a, logs, clock := newAdapter(t, config.Cartridge{})
+
+	// read_exec routed to acct-b launches codex with CODEX_HOME=<tmp>/codex-b.
+	say(t, f.router, "gpt-5.1 high acct-b")
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadExec, okCodexEnv(t))))
+	assert.Equal(t, codexHome, recorded(t, f.codex, "home", 1))
+	assert.Equal(t, "acct-c", routeRecorded(t, f.router, "disable", 1))
+
+	// read_exec routed to acct-a launches Claude Code with no CLAUDE_CONFIG_DIR set by sc.
+	clock.Advance(CacheTTL)
+	say(t, f.router, "claude-fable-5-1 max acct-a")
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadExec, okEnv(t))))
+	assert.Equal(t, "unset", recorded(t, f.claude, "config", 1))
+
+	// read_only DANDELION_DISABLE contains acct-b and acct-c and no id the fake did not list.
+	say(t, f.router, "claude-fable-5-1 max acct-a")
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
+	assert.Equal(t, "acct-b,acct-c", routeRecorded(t, f.router, "disable", 3))
+
+	// Only acct-a may serve browse (both EnforcementFor and an actual firing).
+	en, err := agents.EnforcementFor(a, cartridge.ToolBrowse)
+	require.NoError(t, err)
+	assert.True(t, en.Native())
+	assert.Contains(t, en.Detail, "(acct-a)")
+	assert.NotContains(t, en.Detail, "acct-b")
+	assert.NotContains(t, en.Detail, "acct-c")
+
+	clock.Advance(CacheTTL)
+	say(t, f.router, "claude-fable-5-1 max acct-a")
+	require.NoError(t, fire(t, a, stewardBrowseSpec(t, okEnv(t))))
+	assert.Equal(t, "acct-b,acct-c", routeRecorded(t, f.router, "disable", 4))
+
+	clock.Advance(CacheTTL)
+	say(t, f.router, "gpt-5.1 high acct-b")
+	eb := cerr(t, fire(t, a, stewardBrowseSpec(t, okCodexEnv(t))))
+	assert.Equal(t, cartridge.KindRateLimited, eb.Kind)
+	assert.Contains(t, eb.Msg, "which cannot hold browse")
+
+	// Even if the router ignores DANDELION_DISABLE and returns acct-c, sc refuses it.
+	clock.Advance(CacheTTL)
+	say(t, f.router, "some-model acct-c")
+	e := cerr(t, fire(t, a, spec(t, cartridge.ToolReadWrite, okEnv(t))))
+	assert.Equal(t, cartridge.KindRateLimited, e.Kind)
+	assert.Contains(t, e.Msg, `dandelion routed to "acct-c" (some-model acct-c), which is not one sc can drive`)
+
+	// Accounts were loaded once across all firings and ToolPolicyEnforcement,
+	// and acct-c was named in exactly one warning.
+	assert.Equal(t, [][]string{{"accounts", "--json"}}, accountCalls(t, f.router))
+	assert.Equal(t, 1, strings.Count(logs.String(), "dandelion account is never routed; disabled in DANDELION_DISABLE"))
+	assert.Equal(t, 1, strings.Count(logs.String(), "account=acct-c"))
+}
+
+func TestRun_ClaudeHomeAndTildeExpansion(t *testing.T) {
+	f := isolate(t, false)
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	t.Setenv("CLAUDE_CONFIG_DIR", "/ambient/claude-home")
+	claudeHome := filepath.Join(t.TempDir(), "claude-x")
+	setAccounts(t, f.router, []Account{
+		{ID: "acct-default", Driver: DriverClaude},
+		{ID: "acct-abs", Driver: DriverClaude, Home: claudeHome},
+		{ID: "acct-tilde", Driver: DriverClaude, Home: "~/.claude-tilde"},
+	})
+
+	a, _, clock := newAdapter(t, config.Cartridge{})
+
+	// Absolute home overrides ambient CLAUDE_CONFIG_DIR.
+	say(t, f.router, "claude-opus-5-5 acct-abs")
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadExec, okEnv(t))))
+	assert.Equal(t, claudeHome, recorded(t, f.claude, "config", len(f.claude.ArgLists(t))))
+
+	// ~/ home is expanded against the user's home directory.
+	clock.Advance(CacheTTL)
+	say(t, f.router, "claude-opus-5-5 acct-tilde")
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadExec, okEnv(t))))
+	assert.Equal(t, filepath.Join(userHome, ".claude-tilde"), recorded(t, f.claude, "config", len(f.claude.ArgLists(t))))
+
+	// An account without home does not have CLAUDE_CONFIG_DIR set by sc (so it
+	// inherits whatever ambient CLAUDE_CONFIG_DIR is present).
+	clock.Advance(CacheTTL)
+	say(t, f.router, "claude-opus-5-5 acct-default")
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadExec, okEnv(t))))
+	assert.Equal(t, "/ambient/claude-home", recorded(t, f.claude, "config", len(f.claude.ArgLists(t))))
+
+	// One accounts call across all three firings.
+	assert.Len(t, accountCalls(t, f.router), 1)
+}
+
+func TestRun_UnroutableHomeAccountsAreDisabledAndWarnedOnce(t *testing.T) {
+	f := isolate(t, true)
+	setAccounts(t, f.router, []Account{
+		{ID: "acct-ok", Driver: DriverClaude},
+		{ID: "acct-cursor-home", Driver: DriverCursor, Home: filepath.Join(t.TempDir(), "cur")},
+		{ID: "acct-rel-home", Driver: DriverClaude, Home: "relative/dir"},
+		{ID: "acct-other-tilde", Driver: DriverClaude, Home: "~other/dir"},
+		{ID: "acct-bad-driver", Driver: "nosuchcli"},
+	})
+	a, logs, _ := newAdapter(t, config.Cartridge{})
+	say(t, f.router, "claude-opus-5-5 acct-ok")
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadWrite, okEnv(t))))
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
+
+	wantDisabled := "acct-cursor-home,acct-rel-home,acct-other-tilde,acct-bad-driver"
+	assert.Equal(t, wantDisabled, routeRecorded(t, f.router, "disable", 1))
+	for _, id := range []string{"acct-cursor-home", "acct-rel-home", "acct-other-tilde", "acct-bad-driver"} {
+		assert.Equal(t, 1, strings.Count(logs.String(), "account="+id), id)
+	}
+	assert.Equal(t, 4, strings.Count(logs.String(), "dandelion account is never routed; disabled in DANDELION_DISABLE"))
+	assert.Len(t, accountCalls(t, f.router), 1)
+
+	// Defence in depth: even if the router returns an unroutable account, nothing starts.
+	for _, badID := range []string{"acct-cursor-home", "acct-rel-home", "acct-other-tilde", "acct-bad-driver"} {
+		b, _, _ := newAdapter(t, config.Cartridge{})
+		say(t, f.router, "some-model "+badID)
+		e := cerr(t, fire(t, b, spec(t, cartridge.ToolReadWrite, okEnv(t))))
+		assert.Equal(t, cartridge.KindRateLimited, e.Kind, badID)
+		assert.Contains(t, e.Msg, "which is not one sc can drive", badID)
+	}
+	assert.Empty(t, f.cursor.ArgLists(t))
+}
+
+func TestRun_AccountsLoadedOncePerAdapter(t *testing.T) {
+	f := isolate(t, true)
+	say(t, f.router, "claude-opus-5-5 high acct-a")
+	a, _, clock := newAdapter(t, config.Cartridge{Model: "high"})
+
+	_, err := a.Detect(context.Background())
+	require.NoError(t, err)
+	_, err = a.ToolPolicyEnforcement(cartridge.ToolReadOnly)
+	require.NoError(t, err)
+	for range 3 {
+		require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
+		clock.Advance(CacheTTL)
+	}
+	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadWrite, okEnv(t))))
+
+	assert.Equal(t, [][]string{{"accounts", "--json"}}, accountCalls(t, f.router),
+		"accounts --json must run once per adapter across Detect, ToolPolicyEnforcement and several firings")
+	assert.Len(t, routeCalls(t, f.router), 4)
+}
+
 func TestRun_RouterArgsPerMode(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 
 	high, _, _ := newAdapter(t, config.Cartridge{Model: "high", Args: []string{"--why-not"}})
 	require.NoError(t, fire(t, high, spec(t, cartridge.ToolReadOnly, okEnv(t))))
 	std, _, _ := newAdapter(t, config.Cartridge{})
 	require.NoError(t, fire(t, std, spec(t, cartridge.ToolReadOnly, okEnv(t))))
 
+	// Configured args are route arguments only and must not be passed to accounts --json.
+	assert.Equal(t, [][]string{
+		{"accounts", "--json"},
+		{"accounts", "--json"},
+	}, accountCalls(t, f.router))
 	assert.Equal(t, [][]string{
 		{"route", "--high", "--max-age", "120", "--why-not"},
 		{"route", "--max-age", "120"},
-	}, f.router.ArgLists(t))
+	}, routeCalls(t, f.router))
 }
 
 func TestRun_PerFiringModeOverrides(t *testing.T) {
@@ -303,13 +565,13 @@ func TestRun_PerFiringModeOverrides(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := isolate(t, false)
-			say(t, f.router, "routed-model claude")
+			say(t, f.router, "routed-model acct-a")
 			a, logs, _ := newAdapter(t, config.Cartridge{Model: string(tc.configured)})
 			run := spec(t, cartridge.ToolReadOnly, okEnv(t))
 			run.Model = tc.override
 			require.NoError(t, fire(t, a, run))
 			assert.Equal(t, tc.configured, a.Mode(), "the configured default is unchanged")
-			assert.Equal(t, tc.wantArgs, f.router.ArgLists(t)[0])
+			assert.Equal(t, tc.wantArgs, routeCalls(t, f.router)[0])
 			assert.Contains(t, logs.String(), "mode="+string(tc.want))
 			calls := firings(t, f.claude)
 			require.Len(t, calls, 1)
@@ -337,13 +599,13 @@ func TestRun_PerFiringModeLegacyFallback(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := isolate(t, false)
-			say(t, f.router, "routed-model claude")
+			say(t, f.router, "routed-model acct-a")
 			a, _, _ := newAdapter(t, config.Cartridge{Model: string(tc.configured)})
 			run := spec(t, cartridge.ToolReadOnly, okEnv(t))
 			run.Model = tc.model
 			require.NoError(t, fire(t, a, run))
 			assert.Equal(t, tc.configured, a.Mode())
-			assert.Equal(t, tc.wantArgs, f.router.ArgLists(t)[0])
+			assert.Equal(t, tc.wantArgs, routeCalls(t, f.router)[0])
 			calls := firings(t, f.claude)
 			require.Len(t, calls, 1)
 			i := slices.Index(calls[0], "--model")
@@ -355,7 +617,7 @@ func TestRun_PerFiringModeLegacyFallback(t *testing.T) {
 
 func TestRun_PerFiringModesHaveSeparateCacheEntries(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "routed-model claude")
+	say(t, f.router, "routed-model acct-a")
 	a, logs, _ := newAdapter(t, config.Cartridge{Model: "high"})
 	for _, model := range []string{"standard", "standard", "high", "high"} {
 		run := spec(t, cartridge.ToolReadOnly, okEnv(t))
@@ -366,7 +628,8 @@ func TestRun_PerFiringModesHaveSeparateCacheEntries(t *testing.T) {
 	assert.Equal(t, [][]string{
 		{"route", "--max-age", "120"},
 		{"route", "--high", "--max-age", "120"},
-	}, f.router.ArgLists(t), "only the first firing of each mode calls the router")
+	}, routeCalls(t, f.router), "only the first firing of each mode calls the router")
+	assert.Len(t, accountCalls(t, f.router), 1)
 
 	logLines := strings.Split(strings.TrimSpace(logs.String()), "\n")
 	require.Len(t, logLines, 4)
@@ -391,7 +654,8 @@ func TestRun_PerFiringModesHaveSeparateCacheEntries(t *testing.T) {
 
 func TestRun_DelegatesToClaudeWithRoutedModelAndEffort(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "claude-fable-5-1 max claude")
+	t.Setenv("CLAUDE_CONFIG_DIR", "/sc-env/claude-home")
+	say(t, f.router, "claude-fable-5-1 max acct-a")
 	a, logs, _ := newAdapter(t, config.Cartridge{Model: "high"})
 
 	s, err := a.Run(context.Background(), spec(t, cartridge.ToolReadOnly, okEnv(t)))
@@ -412,18 +676,18 @@ func TestRun_DelegatesToClaudeWithRoutedModelAndEffort(t *testing.T) {
 	assert.Equal(t, []string{"--effort", "max"}, args[len(args)-2:])
 	assert.Equal(t, claude.ToolFlags(cartridge.ToolReadOnly), args[slices.Index(args, "--permission-mode"):len(args)-2],
 		"the read_only firing carries Claude Code's own tool controls")
-	// The default account inherits sc's CLAUDE_CONFIG_DIR, as launch.ts does.
+	// An account without home inherits sc's CLAUDE_CONFIG_DIR untouched.
 	assert.Equal(t, "/sc-env/claude-home", recorded(t, f.claude, "config", 1))
 
 	log := logs.String()
-	for _, want := range []string{"dandelion routed a firing", "agent=eng-1", "account=claude", "model=claude-fable-5-1", "effort=max", "mode=high", "policy=read_only", "cached=false"} {
+	for _, want := range []string{"dandelion routed a firing", "agent=eng-1", "account=acct-a", "model=claude-fable-5-1", "effort=max", "mode=high", "policy=read_only", "cached=false"} {
 		assert.Contains(t, log, want)
 	}
 }
 
 func TestRun_KiloDelegationRefreshesCachedAuthorization(t *testing.T) {
 	f := isolateKilo(t)
-	say(t, f.router, "deepseek/deepseek-v4.1-flash-1017 max kilo")
+	say(t, f.router, "deepseek/deepseek-v4.1-flash-1017 max acct-kilo")
 	a, logs, _ := newAdapter(t, config.Cartridge{})
 	for range 2 {
 		require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadWrite, okKiloEnv(t))))
@@ -446,29 +710,41 @@ func TestRun_KiloDelegationRefreshesCachedAuthorization(t *testing.T) {
 	assert.Contains(t, logs.String(), "model=deepseek/deepseek-v4.1-flash-1017")
 	assert.NotContains(t, logs.String(), "model=kilo/deepseek/deepseek-v4.1-flash-1017")
 
-	routerCalls := f.router.ArgLists(t)
-	require.Len(t, routerCalls, 2, "a cached Kilo route is refreshed before the second launch")
-	assert.Equal(t, []string{"route"}, routerCalls[1], "the cached Kilo route triggers a fresh probe")
+	rCalls := routeCalls(t, f.router)
+	require.Len(t, rCalls, 2, "a cached Kilo route is refreshed before the second launch")
+	assert.Equal(t, []string{"route"}, rCalls[1], "the cached Kilo route triggers a fresh probe")
 	assert.NotContains(t, logs.String(), "cached=true", "no launch is authorized by a cached Kilo route")
 }
 
-func TestRun_KiloBudgetReroutesFreshWithoutKilo(t *testing.T) {
+// TestRun_KiloBudgetExcludesEveryKiloDriverAccount verifies that a Kilo
+// balance failure drops every kilo-driver account (not just an id named
+// "kilo") and reroutes afresh.
+func TestRun_KiloBudgetExcludesEveryKiloDriverAccount(t *testing.T) {
 	f := isolateKilo(t)
-	say(t, f.router, "kilo-model max kilo")
+	setAccounts(t, f.router, []Account{
+		{ID: "kilo-primary", Driver: DriverKilo},
+		{ID: "kilo-backup", Driver: DriverKilo},
+		{ID: "acct-a", Driver: DriverClaude},
+	})
+	say(t, f.router, "kilo-model max kilo-primary")
 	env := okEnv(t)
 	env["SC_KILO_PROFILE_EXIT"] = "1"
 	env["SC_KILO_NEXT_ROUTE"] = filepath.Join(f.router.Dir, "line")
-	env["SC_KILO_NEXT_ROUTE_LINE"] = "rerouted-model claude"
+	env["SC_KILO_NEXT_ROUTE_LINE"] = "rerouted-model acct-a"
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadWrite, env)))
 
 	calls := f.kilo.ArgLists(t)
 	require.Len(t, calls, 1, "the failed profile must be the only Kilo invocation")
 	assert.Equal(t, []string{"profile", "--json"}, calls[0], "no provider process starts after ErrBudget")
-	routerCalls := f.router.ArgLists(t)
-	require.Len(t, routerCalls, 2)
-	assert.Equal(t, []string{"route"}, routerCalls[1], "the budget retry probes afresh")
-	assert.Contains(t, strings.Split(recorded(t, f.router, "disable", 2), ","), "kilo")
+	rCalls := routeCalls(t, f.router)
+	require.Len(t, rCalls, 2)
+	assert.Equal(t, []string{"route"}, rCalls[1], "the budget retry probes afresh")
+	disabled := strings.Split(routeRecorded(t, f.router, "disable", 2), ",")
+	assert.Contains(t, disabled, "kilo-primary")
+	assert.Contains(t, disabled, "kilo-backup")
+	assert.NotContains(t, disabled, "acct-a")
+
 	claudeCalls := firings(t, f.claude)
 	require.Len(t, claudeCalls, 1)
 	modelIndex := slices.Index(claudeCalls[0], "--model")
@@ -478,27 +754,27 @@ func TestRun_KiloBudgetReroutesFreshWithoutKilo(t *testing.T) {
 
 func TestRun_KiloBudgetWithoutAlternativeIsNoRoute(t *testing.T) {
 	f := isolateKilo(t)
-	say(t, f.router, "kilo-model max kilo")
+	setAccounts(t, f.router, []Account{
+		{ID: "kilo-one", Driver: DriverKilo},
+		{ID: "kilo-two", Driver: DriverKilo},
+	})
+	say(t, f.router, "kilo-model max kilo-one")
 	env := okKiloEnv(t)
 	env["SC_KILO_PROFILE_EXIT"] = "1"
-	env["SC_KILO_NEXT_ROUTE"] = filepath.Join(f.router.Dir, "line")
-	env["SC_KILO_NEXT_ROUTE_LINE"] = NoRoute
-	a, _, _ := newAdapter(t, config.Cartridge{Env: map[string]string{
-		disableEnv: "claude,claude-work,claude-animus,claude-deepseek,claude-ollama,agy,kimi,grok,codex,codex-animus,cursor,junie,hermes",
-	}})
+	a, _, _ := newAdapter(t, config.Cartridge{})
 	err := fire(t, a, spec(t, cartridge.ToolReadWrite, env))
 	e := cerr(t, err)
 	assert.Equal(t, cartridge.KindRateLimited, e.Kind)
 	assert.Equal(t, NoRouteRetryAfter, e.RetryAfter)
-	assert.Contains(t, e.Msg, "no account with quota left")
+	assert.Contains(t, e.Msg, "Kilo's balance check failed and no other account is routable")
 	require.Len(t, f.kilo.ArgLists(t), 1, "only the profile ran")
 	assert.Empty(t, firings(t, f.claude))
-	assert.Len(t, f.router.ArgLists(t), 2, "the fresh retry selects none without Kilo")
+	assert.Len(t, routeCalls(t, f.router), 1, "no second route call when no non-kilo account exists")
 }
 
 func TestRun_KiloMissingBinaryRejectsRoute(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "kilo-model kilo")
+	say(t, f.router, "kilo-model acct-kilo")
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	e := cerr(t, fire(t, a, spec(t, cartridge.ToolReadWrite, nil)))
 	assert.Equal(t, cartridge.KindRateLimited, e.Kind)
@@ -506,34 +782,9 @@ func TestRun_KiloMissingBinaryRejectsRoute(t *testing.T) {
 	assert.Empty(t, firings(t, f.claude))
 }
 
-func TestRun_ClaudeConfigDirPerAccount(t *testing.T) {
-	f := isolate(t, false)
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	cases := []struct{ account, want string }{
-		{"claude-work", "/custom/work"},
-		{"claude-animus", filepath.Join(home, ".claude-animus")},
-		{"claude-deepseek", filepath.Join(home, ".claude-deepseek")},
-		{"claude-ollama", filepath.Join(home, ".claude-ollama")},
-	}
-	for i, tc := range cases {
-		say(t, f.router, "some-model "+tc.account)
-		a, _, _ := newAdapter(t, config.Cartridge{Env: map[string]string{"DANDELION_CLAUDE_WORK_CONFIG_DIR": "/custom/work"}})
-		require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadExec, okEnv(t))), tc.account)
-		// Each case is one firing; probes do not write the config file.
-		seq := len(f.claude.ArgLists(t))
-		assert.Equal(t, tc.want, recorded(t, f.claude, "config", seq), "case %d %s", i, tc.account)
-	}
-	// An empty override falls back to the home directory, as in launch.ts.
-	say(t, f.router, "some-model claude-work")
-	a, _, _ := newAdapter(t, config.Cartridge{Env: map[string]string{"DANDELION_CLAUDE_WORK_CONFIG_DIR": ""}})
-	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadExec, okEnv(t))))
-	assert.Equal(t, filepath.Join(home, ".claude-work"), recorded(t, f.claude, "config", len(f.claude.ArgLists(t))))
-}
-
 func TestRun_EffortOnlyWhenValid(t *testing.T) {
 	f := isolate(t, false)
-	for _, line := range []string{"glm-5.3-flash claude-ollama", "claude-opus-5-5 turbo claude"} {
+	for _, line := range []string{"glm-5.3-flash acct-alt", "claude-opus-5-5 turbo acct-a"} {
 		say(t, f.router, line)
 		a, logs, _ := newAdapter(t, config.Cartridge{})
 		require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadWrite, okEnv(t))), line)
@@ -546,69 +797,70 @@ func TestRun_EffortOnlyWhenValid(t *testing.T) {
 }
 
 func TestRun_DisabledProvidersPerPolicy(t *testing.T) {
-	unsupported := "agy,kimi,grok,codex,codex-animus,junie,hermes,kilo"
 	cases := []struct {
 		name       string
 		withCursor bool
 		policy     cartridge.ToolPolicy
 		want       string
 	}{
-		{"read_only", true, cartridge.ToolReadOnly, "agy,kimi,grok,codex,codex-animus,cursor,junie,hermes,kilo"},
-		{"read_exec", true, cartridge.ToolReadExec, "agy,kimi,grok,codex,codex-animus,cursor,junie,hermes,kilo"},
-		{"read_write", true, cartridge.ToolReadWrite, unsupported},
-		{"read_write without cursor-agent", false, cartridge.ToolReadWrite, "agy,kimi,grok,codex,codex-animus,cursor,junie,hermes,kilo"},
+		{"read_only", true, cartridge.ToolReadOnly, "acct-cur,acct-kilo"},
+		{"read_exec", true, cartridge.ToolReadExec, "acct-cur,acct-kilo"},
+		{"read_write", true, cartridge.ToolReadWrite, "acct-kilo"},
+		{"read_write without cursor-agent", false, cartridge.ToolReadWrite, "acct-cur,acct-kilo"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := isolate(t, tc.withCursor)
-			say(t, f.router, "claude-opus-5-5 high claude")
+			say(t, f.router, "claude-opus-5-5 high acct-a")
 			a, _, _ := newAdapter(t, config.Cartridge{})
 			require.NoError(t, fire(t, a, spec(t, tc.policy, okEnv(t))))
-			assert.Equal(t, tc.want, recorded(t, f.router, "disable", 1))
+			assert.Equal(t, tc.want, routeRecorded(t, f.router, "disable", 1))
 		})
 	}
 }
 
 func TestRun_UserDisabledProvidersAreKept(t *testing.T) {
 	f := isolate(t, true)
-	t.Setenv(disableEnv, "claude-work, hermes,someday")
-	say(t, f.router, "claude-opus-5-5 high claude")
+	t.Setenv(disableEnv, "acct-alt, acct-kilo,someday")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadWrite, okEnv(t))))
-	assert.Equal(t, "claude-work,agy,kimi,grok,codex,codex-animus,junie,hermes,kilo,someday", recorded(t, f.router, "disable", 1))
+	assert.Equal(t, "acct-alt,acct-kilo,someday", routeRecorded(t, f.router, "disable", 1))
 }
 
 func TestRun_RouterEnvironment(t *testing.T) {
 	f := isolate(t, false)
 	t.Setenv("CLAUDECODE", "1")
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	a, _, _ := newAdapter(t, config.Cartridge{Env: map[string]string{"SC_ROUTER_KNOB": "on"}})
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
-	assert.Equal(t, "unset", recorded(t, f.router, "marker", 1), "a parent Claude Code session's marker must not reach the router")
-	assert.Equal(t, "on", recorded(t, f.router, "knob", 1), "the configured env reaches the router")
+	assert.Equal(t, "unset", recorded(t, f.router, "accounts-marker", 1), "a parent Claude Code session's marker must not reach accounts --json")
+	assert.Equal(t, "on", recorded(t, f.router, "accounts-knob", 1), "the configured env reaches accounts --json")
+	assert.Equal(t, "unset", routeRecorded(t, f.router, "marker", 1), "a parent Claude Code session's marker must not reach the router")
+	assert.Equal(t, "on", routeRecorded(t, f.router, "knob", 1), "the configured env reaches the router")
 }
 
 // TestRun_ReadOnlyNeverReachesCursor is the defence in depth behind the
 // native enforcement this adapter reports: even when the router ignores
-// DANDELION_DISABLE and names cursor, a read_only or read_exec firing is
-// refused as "no route" and cursor-agent is never started.
+// DANDELION_DISABLE and names a cursor account, a read_only or read_exec
+// firing is refused as "no route" and cursor-agent is never started.
 func TestRun_ReadOnlyNeverReachesCursor(t *testing.T) {
 	f := isolate(t, true)
-	say(t, f.router, "auto cursor")
+	say(t, f.router, "auto acct-cur")
 	for _, policy := range []cartridge.ToolPolicy{cartridge.ToolReadOnly, cartridge.ToolReadExec} {
 		a, _, _ := newAdapter(t, config.Cartridge{})
 		err := fire(t, a, spec(t, policy, nil))
 		e := cerr(t, err)
 		assert.Equal(t, cartridge.KindRateLimited, e.Kind, policy)
 		assert.Equal(t, NoRouteRetryAfter, e.RetryAfter)
-		assert.Contains(t, e.Error(), `dandelion routed to "cursor" (auto cursor), which cannot hold `+string(policy))
+		assert.Contains(t, e.Error(), `dandelion routed to "acct-cur" (auto acct-cur), which cannot hold `+string(policy))
 	}
 	assert.Empty(t, f.cursor.ArgLists(t), "cursor-agent was started for a read-only firing")
 	// The refused route is not cached: the next firing asks again, afresh.
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	_ = fire(t, a, spec(t, cartridge.ToolReadOnly, nil))
 	_ = fire(t, a, spec(t, cartridge.ToolReadOnly, nil))
-	calls := f.router.ArgLists(t)
+	calls := routeCalls(t, f.router)
 	require.Len(t, calls, 4)
 	assert.Equal(t, []string{"route"}, calls[3])
 	assert.Empty(t, firings(t, f.claude))
@@ -616,7 +868,7 @@ func TestRun_ReadOnlyNeverReachesCursor(t *testing.T) {
 
 func TestRun_CursorNeedsCursorAgent(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "auto cursor")
+	say(t, f.router, "auto acct-cur")
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	e := cerr(t, fire(t, a, spec(t, cartridge.ToolReadWrite, nil)))
 	assert.Equal(t, cartridge.KindRateLimited, e.Kind)
@@ -625,7 +877,7 @@ func TestRun_CursorNeedsCursorAgent(t *testing.T) {
 
 func TestRun_CursorForWriteFirings(t *testing.T) {
 	f := isolate(t, true)
-	say(t, f.router, "auto cursor")
+	say(t, f.router, "auto acct-cur")
 	a, logs, _ := newAdapter(t, config.Cartridge{})
 	sp := spec(t, cartridge.ToolReadWrite, map[string]string{"SC_CURSOR_FIXTURE": fixture(t, "cursor", "tools-reply.jsonl")})
 	require.NoError(t, fire(t, a, sp))
@@ -634,12 +886,12 @@ func TestRun_CursorForWriteFirings(t *testing.T) {
 	i := slices.Index(calls[0], "--model")
 	require.GreaterOrEqual(t, i, 0)
 	assert.Equal(t, "auto", calls[0][i+1])
-	assert.Contains(t, logs.String(), "account=cursor")
+	assert.Contains(t, logs.String(), "account=acct-cur")
 }
 
 func TestRun_UnsupportedAccountsAreNoRoute(t *testing.T) {
 	f := isolate(t, true)
-	for _, line := range []string{"m brand-new-provider"} {
+	for _, line := range []string{"m brand-new-account"} {
 		say(t, f.router, line)
 		a, _, _ := newAdapter(t, config.Cartridge{})
 		e := cerr(t, fire(t, a, spec(t, cartridge.ToolReadWrite, nil)))
@@ -668,7 +920,7 @@ func TestRun_RouterErrors(t *testing.T) {
 			fail(t, r, 2, "dandelion: routes file /x/routes.json: unknown key route.kilo\n")
 		}, cartridge.KindNotInstalled, 0, "dandelion cannot route: dandelion: routes file /x/routes.json: unknown key route.kilo"},
 		{"unparseable line", func(t *testing.T, r *testutil.Shim) { say(t, r, "garbage") }, cartridge.KindCrash, 0, `route line "garbage"`},
-		{"two lines", func(t *testing.T, r *testutil.Shim) { say(t, r, "a claude\nb claude") }, cartridge.KindCrash, 0, "more than one line"},
+		{"two lines", func(t *testing.T, r *testutil.Shim) { say(t, r, "a acct-a\nb acct-a") }, cartridge.KindCrash, 0, "more than one line"},
 		{"other exit", func(t *testing.T, r *testutil.Shim) { fail(t, r, 3, "boom") }, cartridge.KindCrash, 0, "dandelion route failed"},
 		{"exit 1 without none is a crash", func(t *testing.T, r *testutil.Shim) {
 			fail(t, r, 1, "TypeError: Cannot read properties of undefined (reading 'usage')\n    at probe (/x/src/probes/claude.ts:12:3)\n")
@@ -685,9 +937,11 @@ func TestRun_RouterErrors(t *testing.T) {
 			assert.Contains(t, e.Error(), tc.substr)
 			assert.Equal(t, Name, e.Cartridge)
 			assert.Empty(t, firings(t, f.claude))
-			// A failure is never cached: the next firing asks again.
+			// A route failure is never cached: the next firing asks again,
+			// while accounts --json stays cached from the first call.
 			_ = fire(t, a, spec(t, cartridge.ToolReadOnly, nil))
-			assert.Len(t, f.router.ArgLists(t), 2)
+			assert.Len(t, routeCalls(t, f.router), 2)
+			assert.Len(t, accountCalls(t, f.router), 1)
 		})
 	}
 	t.Run("routes.json fault is not retryable", func(t *testing.T) {
@@ -705,13 +959,14 @@ func TestRun_RouterMissing(t *testing.T) {
 
 func TestRun_CancelledWaitStopsTheRouter(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	writeFile(t, filepath.Join(f.router.Dir, "sleep"), "30")
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
 		require.Eventually(t, func() bool {
-			_, err := os.Stat(filepath.Join(f.router.Dir, "pid.1"))
+			// Call #1 is accounts --json; call #2 is the first route call.
+			_, err := os.Stat(filepath.Join(f.router.Dir, "pid.2"))
 			return err == nil
 		}, testutil.Patience(5*time.Second), 10*time.Millisecond)
 		cancel()
@@ -721,56 +976,59 @@ func TestRun_CancelledWaitStopsTheRouter(t *testing.T) {
 
 	// The last waiter gave up, so the probe round is stopped rather than
 	// left running after the run, and nothing is cached.
-	pid, err := strconv.Atoi(recorded(t, f.router, "pid", 1))
+	pid, err := strconv.Atoi(routeRecorded(t, f.router, "pid", 1))
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return syscall.Kill(pid, 0) != nil },
 		testutil.Patience(5*time.Second), 20*time.Millisecond, "the router is still running")
 	require.NoError(t, os.Remove(filepath.Join(f.router.Dir, "sleep")))
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
-	assert.Len(t, f.router.ArgLists(t), 2, "the next firing starts a new call")
+	assert.Len(t, routeCalls(t, f.router), 2, "the next firing starts a new call")
+	assert.Len(t, accountCalls(t, f.router), 1)
 }
 
 func TestRoute_WaiterGivingUpKeepsTheSharedCall(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	writeFile(t, filepath.Join(f.router.Dir, "sleep"), "0.5")
 	a, _, _ := newAdapter(t, config.Cartridge{})
 
 	done := make(chan error, 1)
 	go func() { done <- fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))) }()
-	require.Eventually(t, func() bool { return len(f.router.ArgLists(t)) == 1 },
+	require.Eventually(t, func() bool { return len(routeCalls(t, f.router)) == 1 },
 		testutil.Patience(5*time.Second), 10*time.Millisecond)
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	_, err := a.Run(ctx, spec(t, cartridge.ToolReadOnly, okEnv(t)))
 	assert.Equal(t, cartridge.KindKilled, cerr(t, err).Kind)
 	require.NoError(t, <-done, "the other waiter still gets the route")
-	assert.Len(t, f.router.ArgLists(t), 1)
+	assert.Len(t, routeCalls(t, f.router), 1)
+	assert.Len(t, accountCalls(t, f.router), 1)
 }
 
 func TestRoute_CacheHitAndExpiry(t *testing.T) {
 	f := isolate(t, true)
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	a, logs, clock := newAdapter(t, config.Cartridge{})
 
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
 	clock.Advance(CacheTTL - time.Second)
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadExec, okEnv(t))), "same allowed set as read_only")
-	assert.Len(t, f.router.ArgLists(t), 1, "the second firing used the cached route")
+	assert.Len(t, routeCalls(t, f.router), 1, "the second firing used the cached route")
 	assert.Contains(t, logs.String(), "cached=true")
 
-	// read_write may also use cursor: another account set, another route.
+	// read_write may also use acct-cur: another account set, another route.
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadWrite, okEnv(t))))
-	assert.Len(t, f.router.ArgLists(t), 2)
+	assert.Len(t, routeCalls(t, f.router), 2)
 
 	clock.Advance(time.Second)
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
-	assert.Len(t, f.router.ArgLists(t), 3, "an expired route is asked for again")
+	assert.Len(t, routeCalls(t, f.router), 3, "an expired route is asked for again")
+	assert.Len(t, accountCalls(t, f.router), 1)
 }
 
 func TestRoute_Singleflight(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	writeFile(t, filepath.Join(f.router.Dir, "sleep"), "0.5")
 	a, _, _ := newAdapter(t, config.Cartridge{})
 
@@ -792,7 +1050,8 @@ func TestRoute_Singleflight(t *testing.T) {
 	for _, err := range errs {
 		require.NoError(t, err)
 	}
-	assert.Len(t, f.router.ArgLists(t), 1, "concurrent firings share one router call")
+	assert.Len(t, accountCalls(t, f.router), 1, "concurrent firings share one accounts load")
+	assert.Len(t, routeCalls(t, f.router), 1, "concurrent firings share one router call")
 	assert.Len(t, firings(t, f.claude), n)
 }
 
@@ -806,17 +1065,17 @@ func TestRun_InnerFailures(t *testing.T) {
 		benches bool
 	}{
 		{"credits become a short rate limit", "Credit balance is too low", cartridge.KindRateLimited, AccountRetryAfter,
-			"account claude-work (claude-opus-5-5) is out of credits; routing again", true},
+			"account acct-alt (claude-opus-5-5) is out of credits; routing again", true},
 		{"rate limit passes through", "API Error: Rate limit reached", cartridge.KindRateLimited, AccountRetryAfter,
-			"account claude-work (claude-opus-5-5) is rate limited; routing again", true},
+			"account acct-alt (claude-opus-5-5) is rate limited; routing again", true},
 		{"a logged-out account becomes a short rate limit", "Invalid API key · Please run /login", cartridge.KindRateLimited, AccountRetryAfter,
-			"account claude-work (claude-opus-5-5) is not logged in; routing again", true},
-		{"crash keeps the route", "segfault", cartridge.KindCrash, 0, "account claude-work (claude-opus-5-5)", false},
+			"account acct-alt (claude-opus-5-5) is not logged in; routing again", true},
+		{"crash keeps the route", "segfault", cartridge.KindCrash, 0, "account acct-alt (claude-opus-5-5)", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := isolate(t, false)
-			say(t, f.router, "claude-opus-5-5 high claude-work")
+			say(t, f.router, "claude-opus-5-5 high acct-alt")
 			a, _, _ := newAdapter(t, config.Cartridge{})
 			s, err := a.Run(context.Background(), spec(t, cartridge.ToolReadOnly, map[string]string{"SC_CLAUDE_STDERR": tc.stderr, "SC_CLAUDE_EXIT": "1"}))
 			require.NoError(t, err)
@@ -835,41 +1094,41 @@ func TestRun_InnerFailures(t *testing.T) {
 			// again, without --max-age so it probes afresh instead of
 			// answering from a stale snapshot, and with the account
 			// disabled so it cannot be named again.
-			say(t, f.router, "claude-opus-5-5 high claude")
+			say(t, f.router, "claude-opus-5-5 high acct-a")
 			require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
-			calls := f.router.ArgLists(t)
+			calls := routeCalls(t, f.router)
 			if !tc.benches {
 				assert.Len(t, calls, 1)
 				return
 			}
 			require.Len(t, calls, 2)
 			assert.Equal(t, []string{"route"}, calls[1])
-			assert.Contains(t, strings.Split(recorded(t, f.router, "disable", 2), ","), "claude-work")
+			assert.Contains(t, strings.Split(routeRecorded(t, f.router, "disable", 2), ","), "acct-alt")
 			require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
-			assert.Len(t, f.router.ArgLists(t), 2, "the fresh answer is cached again")
+			assert.Len(t, routeCalls(t, f.router), 2, "the fresh answer is cached again")
 		})
 	}
 }
 
 func TestRun_InnerNotInstalledDropsTheRoute(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	require.NoError(t, os.Remove(f.claude.Path))
 	_, err := a.Run(context.Background(), spec(t, cartridge.ToolReadOnly, okEnv(t)))
 	e := cerr(t, err)
 	assert.Equal(t, cartridge.KindNotInstalled, e.Kind)
-	assert.Contains(t, e.Msg, "account claude (claude-opus-5-5): claude is not on PATH")
+	assert.Contains(t, e.Msg, "account acct-a (claude-opus-5-5): claude is not on PATH")
 	assert.Equal(t, Name, e.Cartridge)
 	_ = fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t)))
-	calls := f.router.ArgLists(t)
+	calls := routeCalls(t, f.router)
 	require.Len(t, calls, 2, "a delegated CLI gone missing drops the cached route")
-	assert.NotContains(t, strings.Split(recorded(t, f.router, "disable", 2), ","), "claude", "a missing claude does not bench the account")
+	assert.NotContains(t, strings.Split(routeRecorded(t, f.router, "disable", 2), ","), "acct-a", "a missing claude does not bench the account")
 }
 
 func TestRun_BenchedAccountIsNotRoutedUntilItsTime(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "claude-opus-5-5 high claude-work")
+	say(t, f.router, "claude-opus-5-5 high acct-alt")
 	a, _, clock := newAdapter(t, config.Cartridge{})
 	err := fire(t, a, spec(t, cartridge.ToolReadOnly, map[string]string{"SC_CLAUDE_STDERR": "API Error: Rate limit reached", "SC_CLAUDE_EXIT": "1"}))
 	require.Equal(t, cartridge.KindRateLimited, cerr(t, err).Kind)
@@ -877,25 +1136,27 @@ func TestRun_BenchedAccountIsNotRoutedUntilItsTime(t *testing.T) {
 	// The router's probe still sees headroom and names it again: refused.
 	e := cerr(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
 	assert.Equal(t, cartridge.KindRateLimited, e.Kind)
-	assert.Contains(t, e.Msg, `dandelion routed to "claude-work" (claude-opus-5-5 high claude-work), which failed recently and is benched`)
+	assert.Contains(t, e.Msg, `dandelion routed to "acct-alt" (claude-opus-5-5 high acct-alt), which failed recently and is benched`)
 	assert.Empty(t, firings(t, f.claude)[1:], "the benched account was fired on")
 
 	clock.Advance(BenchFor)
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
-	assert.NotContains(t, strings.Split(recorded(t, f.router, "disable", len(f.router.ArgLists(t))), ","), "claude-work")
+	assert.NotContains(t, strings.Split(routeRecorded(t, f.router, "disable", len(routeCalls(t, f.router))), ","), "acct-alt")
 }
 
 func TestRun_EveryAccountBenched(t *testing.T) {
 	f := isolate(t, false)
 	a, _, _ := newAdapter(t, config.Cartridge{})
-	for i, id := range Allowed(cartridge.ToolReadOnly, false) {
+	accounts, err := a.Accounts(context.Background())
+	require.NoError(t, err)
+	for i, id := range a.allowed(accounts, cartridge.ToolReadOnly) {
 		a.bench(id, time.Duration(30+i)*time.Second)
 	}
 	e := cerr(t, fire(t, a, spec(t, cartridge.ToolReadOnly, nil)))
 	assert.Equal(t, cartridge.KindRateLimited, e.Kind)
 	assert.Equal(t, 30*time.Second, e.RetryAfter, "until the first account is back")
 	assert.Contains(t, e.Msg, "benched")
-	assert.Empty(t, f.router.ArgLists(t), "no router call can help")
+	assert.Empty(t, routeCalls(t, f.router), "no router call can help")
 }
 
 func TestRelabel_RateLimitRetryAfter(t *testing.T) {
@@ -908,26 +1169,26 @@ func TestRelabel_RateLimitRetryAfter(t *testing.T) {
 	} {
 		err := cartridge.NewError(cartridge.KindRateLimited, "x", "slow down", nil)
 		err.RetryAfter = in
-		got := cerr(t, a.relabel(err, fired{Route{Model: "m", Account: "claude"}}))
+		got := cerr(t, a.relabel(err, fired{Route{Model: "m", Account: "acct-a"}}))
 		assert.Equal(t, want, got.RetryAfter, in)
 	}
 }
 
 func TestRoute_InvalidationOvertakesAFlight(t *testing.T) {
 	f := isolate(t, false)
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	writeFile(t, filepath.Join(f.router.Dir, "sleep"), "0.5")
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	done := make(chan error, 1)
 	go func() { done <- fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))) }()
-	require.Eventually(t, func() bool { return len(f.router.ArgLists(t)) == 1 },
+	require.Eventually(t, func() bool { return len(routeCalls(t, f.router)) == 1 },
 		testutil.Patience(5*time.Second), 10*time.Millisecond)
 	// Another firing fails on the account while the call is running.
-	a.invalidate(Route{Model: "claude-opus-5-5", Account: "claude"})
+	a.invalidate(Route{Model: "claude-opus-5-5", Account: "acct-a"})
 	require.NoError(t, <-done)
 	require.NoError(t, os.Remove(filepath.Join(f.router.Dir, "sleep")))
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
-	calls := f.router.ArgLists(t)
+	calls := routeCalls(t, f.router)
 	require.Len(t, calls, 2, "the overtaken answer was cached")
 	assert.Equal(t, []string{"route"}, calls[1])
 }
@@ -935,19 +1196,25 @@ func TestRoute_InvalidationOvertakesAFlight(t *testing.T) {
 func TestRoute_FreshProbeSurvivesAFailedCall(t *testing.T) {
 	f := isolate(t, false)
 	a, _, clock := newAdapter(t, config.Cartridge{})
-	a.invalidate(Route{Model: "m", Account: "claude"})
+	a.invalidate(Route{Model: "m", Account: "acct-a"})
 	fail(t, f.router, 3, "boom")
 	require.Error(t, fire(t, a, spec(t, cartridge.ToolReadOnly, nil)))
-	say(t, f.router, "claude-opus-5-5 high claude")
+	say(t, f.router, "claude-opus-5-5 high acct-a")
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
 	clock.Advance(CacheTTL)
 	require.NoError(t, fire(t, a, spec(t, cartridge.ToolReadOnly, okEnv(t))))
 	maxAge := []string{"route", "--max-age", "120"}
-	assert.Equal(t, [][]string{{"route"}, {"route"}, maxAge}, f.router.ArgLists(t))
+	assert.Equal(t, [][]string{{"route"}, {"route"}, maxAge}, routeCalls(t, f.router))
+	assert.Len(t, accountCalls(t, f.router), 1)
 }
 
 func TestToolPolicyEnforcement(t *testing.T) {
-	t.Parallel()
+	f := isolate(t, false)
+	setAccounts(t, f.router, []Account{
+		{ID: "acct-a", Driver: DriverClaude, Vision: true},
+		{ID: "acct-b", Driver: DriverCodex},
+		{ID: "acct-c", Driver: "nosuchcli"},
+	})
 	c, err := New(Name, config.Cartridge{Model: "high"})
 	require.NoError(t, err)
 	en, err := agents.EnforcementFor(c, cartridge.ToolReadOnly)
@@ -965,18 +1232,27 @@ func TestToolPolicyEnforcement(t *testing.T) {
 	assert.Empty(t, en.Controls, "controls are route-specific across multiple native drivers")
 	assert.Contains(t, en.Detail, "every routed driver enforces read_exec natively")
 	assert.Contains(t, en.Detail, "Claude Code accounts")
+	assert.Contains(t, en.Detail, "Codex accounts")
 	require.NoError(t, en.Check())
+
 	en, err = agents.EnforcementFor(c, cartridge.ToolReadWrite)
 	require.NoError(t, err)
 	assert.Equal(t, agents.EnforceNone, en.Mode)
+
 	enf, ok := c.(agents.ToolPolicyEnforcer)
 	require.True(t, ok)
 	_, err = enf.ToolPolicyEnforcement("bogus")
 	assert.Error(t, err)
+	assert.Len(t, accountCalls(t, f.router), 1)
 }
 
 func TestDetect(t *testing.T) {
 	f := isolate(t, false)
+	setAccounts(t, f.router, []Account{
+		{ID: "acct-a", Driver: DriverClaude, Vision: true},
+		{ID: "acct-b", Driver: DriverCodex, Home: filepath.Join(t.TempDir(), "codex-b")},
+		{ID: "acct-c", Driver: "nosuchcli"},
+	})
 	a, _, _ := newAdapter(t, config.Cartridge{Model: "high"})
 	st, err := a.Detect(context.Background())
 	require.NoError(t, err)
@@ -984,18 +1260,20 @@ func TestDetect(t *testing.T) {
 	assert.Equal(t, f.router.Path, st.Path)
 	assert.Equal(t, "2.1.309", st.Version)
 	assert.Equal(t, cartridge.AuthOK, st.Auth)
-	assert.Contains(t, st.Detail, "dandelion route --high over claude, claude-work, claude-animus, claude-deepseek, claude-ollama (Claude Code)")
-	assert.Contains(t, st.Detail, "cursor-agent is not on PATH")
+	assert.Contains(t, st.Detail, "dandelion route --high over acct-a (claude)")
+	assert.Contains(t, st.Detail, "acct-b (codex not on PATH)")
+	assert.Contains(t, st.Detail, "acct-c")
 	assert.Contains(t, st.Detail, "claude: logged in as user@example.com")
-	assert.Empty(t, f.router.ArgLists(t), "Detect must not run a probe round")
+	assert.Equal(t, [][]string{{"accounts", "--json"}}, accountCalls(t, f.router))
+	assert.Empty(t, routeCalls(t, f.router), "Detect must not run a probe round")
 	assert.Equal(t, [][]string{{"--version"}, {"auth", "status", "--json"}}, f.claude.ArgLists(t))
 
-	f.cursor = testutil.FakeBin(t, "cursor-agent", cursorShimScript)
+	f.codex = testutil.FakeBin(t, "codex", codexShimScript)
 	std, _, _ := newAdapter(t, config.Cartridge{})
 	st, err = std.Detect(context.Background())
 	require.NoError(t, err)
-	assert.Contains(t, st.Detail, "dandelion route over")
-	assert.Contains(t, st.Detail, "and cursor (Cursor Agent, read_write firings only)")
+	assert.Contains(t, st.Detail, "dandelion route over acct-a (claude), acct-b (codex)")
+	assert.Contains(t, st.Detail, "skipped: acct-c")
 }
 
 func TestDetect_Missing(t *testing.T) {
@@ -1006,21 +1284,24 @@ func TestDetect_Missing(t *testing.T) {
 	assert.False(t, st.Installed)
 	assert.Equal(t, "dandelion not found on PATH", st.Detail)
 
-	// The router alone is not enough: the product owner and testers need
-	// Claude Code.
-	testutil.FakeBin(t, DefaultBinary, routerShimScript)
-	_, err = a.Detect(context.Background())
+	// The router alone is not enough: the product owner needs Claude Code.
+	router := testutil.FakeBin(t, DefaultBinary, routerShimScript)
+	setAccounts(t, router, []Account{{ID: "acct-a", Driver: DriverClaude}})
+	b, _, _ := newAdapter(t, config.Cartridge{})
+	_, err = b.Detect(context.Background())
 	assert.Equal(t, cartridge.KindNotInstalled, cerr(t, err).Kind)
 	assert.Contains(t, err.Error(), "cartridge dandelion")
 }
 
 func TestDisabled(t *testing.T) {
 	t.Parallel()
-	all := make([]string, 0, len(Providers))
-	for _, p := range Providers {
-		all = append(all, p.ID)
+	accounts := []Account{
+		{ID: "acct-a", Driver: DriverClaude},
+		{ID: "acct-b", Driver: DriverCodex},
+		{ID: "acct-c", Driver: "nosuchcli"},
 	}
-	assert.Empty(t, Disabled(all, ""))
-	assert.Equal(t, strings.Join(all, ","), Disabled(nil, ""))
-	assert.Equal(t, "claude,x", Disabled(all, " claude ,x,,claude"))
+	all := []string{"acct-a", "acct-b", "acct-c"}
+	assert.Empty(t, Disabled(accounts, all, ""))
+	assert.Equal(t, "acct-a,acct-b,acct-c", Disabled(accounts, nil, ""))
+	assert.Equal(t, "acct-a,x", Disabled(accounts, all, " acct-a ,x,,acct-a"))
 }

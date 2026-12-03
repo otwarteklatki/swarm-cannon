@@ -256,9 +256,8 @@ Supported: "claude" (Claude Code), "cursor" (Cursor Agent), "agy", "codex",
 "kimi", "grok", "junie", "hermes", "kilo", and "dandelion", the quota router that
 fires whichever supported account still has quota. Dandelion's --model is
 "high" (the strongest model with quota) or "standard"; the router names the
-real model, so roles.<role>.model is ignored for it. codex-animus is a routed
-Codex account, not a direct cartridge. Any other name is rejected. Without
-flags the configured cartridges are listed.
+real model, so roles.<role>.model is ignored for it. Any other name is rejected.
+Without flags the configured cartridges are listed.
 
 ### Usage
 

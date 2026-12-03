@@ -9,9 +9,7 @@ policy, limits) and streams `SessionEvent`s until a `Done` or `Error`.
 **Claude Code**, **Cursor Agent**, **Agy**, **Codex**, **Kimi**, **Grok
 Build**, **Junie**, **Hermes Agent** and **Kilo** ship as direct adapters,
 alongside **dandelion** as the quota router (D-29, D-30, D-37, D-40).
-`codex-animus` is a Dandelion provider delegated through Codex rather than a
-direct cartridge. Kilo is a standard-route balance fallback, never a high
-route. Animus and a custom-command adapter remain planned. The interface,
+A custom-command adapter remains planned. The interface,
 registry and mock cartridge are adapter-agnostic, so a new adapter is one
 package plus one registry line.
 
@@ -531,7 +529,7 @@ expose only the policies their native controls can hold:
 | Cartridge | Policies | Prompt transport, native controls and isolation |
 |---|---|---|
 | `agy` | `read_write` | Print-mode JSON. Prompts over 96 KiB go verbatim into a mode-0600 file in the worktree and are replaced by a short read instruction; the file is removed on every exit path. `read_only` is not offered after the failed live enforcement canary; `read_exec` is not supported. |
-| `codex` | `read_exec`, `read_write` | `codex exec --json` with the prompt on stdin. `read_exec` uses the native read-only sandbox, which still permits shell and is therefore not `read_only`; `read_write` uses workspace-write. Codex Animus reuses this driver with a separate `CODEX_HOME`. |
+| `codex` | `read_exec`, `read_write` | `codex exec --json` with the prompt on stdin. `read_exec` uses the native read-only sandbox, which still permits shell and is therefore not `read_only`; `read_write` uses workspace-write. Additional Codex accounts routed through Dandelion reuse this driver with their own `CODEX_HOME`. |
 | `kimi` | `read_exec`, `read_write` | Kimi Code 2.3.1. Each firing gets a private Markdown profile and staged prompt file with native tool/subagent limits. Inputs beyond the argv budget stay in a workdir-private mode-0600 file loaded through Kimi's native Read tool; every file is removed on every path. `read_only` is unavailable. |
 | `grok` | `read_exec`, `read_write` | Grok Build streams JSON with a temporary prompt file, an embedded agent, native tool controls and no subagents. Optional web access follows `RunSpec.Web`. `read_only` fails closed because the installed CLI could not prove a closed shell allowlist. Timeout, cancellation and kill clean up the process group and descendants, and the prompt file is always removed. |
 | `junie` | `read_write` | Non-interactive `--task` JSON. Prompts over 32 KiB go to a private project-local file and are replaced by a read instruction. User/project configuration and extensions are isolated; timeout, cancellation and kill use process-group and tagged-descendant cleanup, never gateway lifecycle commands. |
@@ -568,7 +566,7 @@ structured output, native file creation, large-prompt stdin, and timeout/kill
 cleanup without a daemon. Delegated checks exercised fresh profiles before
 every launch, below-allowance cost, native `read_exec`/`read_write` behavior,
 and fail-closed rerouting after injected profile failure or an at-floor
-balance. `read_only` stays Claude-only and the high chain is unchanged. The
+balance. `read_only` stays Claude-only. The
 final live balance was `31.232105 USD`, rendered as `balance $31.23` exactly
 once with no synthetic gauge and with Kilo visible in `usage only` with zero
 windows; literal `$` is normalized to `USD` at the dashboard API boundary.
@@ -582,7 +580,7 @@ Package `internal/cartridge/dandelion` (D-30, D-37, D-40). Registered under
 dandelion is a quota router: `dandelion route` prints the subscription to
 use right now and `dandelion route --high` the strongest model that still
 has quota, as one line `<model>[ <effort>] <account>` (for example
-`claude-fable-5-1 max claude`). The cartridge asks it before every firing and
+`claude-fable-5-1 max acct-a`). The cartridge asks it before every firing and
 then runs the session through the adapter registered for that account's
 driver. One cartridge name therefore stands for several accounts; the
 trade-offs that follow are recorded in D-30, D-37 and D-40.
@@ -601,57 +599,78 @@ is a config error. A per-role `standard` or `high` overrides that mode for one
 firing, with case and whitespace tolerated; empty, other and legacy values
 fall back to the configured Dandelion mode. **The real routed model still
 replaces `RunSpec.Model` for the delegated CLI**, so a role model is a route
-mode selector, not a pinned model. `args` are appended to the router call;
-`env` is set on the router and on the delegated CLI.
+mode selector, not a pinned model. `args` are appended to the `dandelion route`
+call only (never to `dandelion accounts --json`); `env` is set on both router
+calls and on the delegated CLI.
 
 Role models are effective configuration rather than `ConfigSnapshot` fields.
 On an ordinary resume, the active cartridge and its default model/mode stay
 frozen, while current repo role-model changes apply on the next resume.
 
-The Animus setup is applied with repo-sourced `standard` for engineers and
-testers and `high` for the PO. No PO fired during the bounded 180-second wait,
-so the PO's `high` mode is verified from effective config only.
+### Account discovery (`accounts --json`)
+
+sc does not keep a hard-coded list of dandelion accounts. Instead, `Adapter.Accounts`
+runs `<command> accounts --json` once per adapter — where `<command>` is
+`[cartridges.dandelion] command` (default `dandelion`) — with the configured
+`env` and the user's environment minus parent Claude Code session markers.
+Configured `args` are route arguments and are not passed. The resulting list
+(or error) is cached and returned by every later call across `Detect`,
+`ToolPolicyEnforcement` and `Run`.
+
+Stdout must be either a JSON array of account objects:
+
+```json
+[
+  {"id": "acct-a", "driver": "claude", "vision": true},
+  {"id": "acct-b", "driver": "codex", "home": "~/.codex-work"}
+]
+```
+
+or a JSON object whose `accounts` field is that array (`{"accounts": [...]}`).
+Unknown fields on the wrapper object and on individual account objects are
+ignored.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | string | yes | Non-empty, unique account identifier: the token a `dandelion route` line ends with and an entry in `DANDELION_DISABLE`. |
+| `driver` | string | yes | Delegated CLI driver: `claude`, `cursor`, `agy`, `codex`, `kimi`, `grok`, `junie`, `hermes` or `kilo`. |
+| `home` | string | no | Account-specific config home, either an absolute path or `~/`-prefixed (expanded against the user's home directory). Set as `CLAUDE_CONFIG_DIR` for `claude` and `CODEX_HOME` for `codex`. When omitted or empty, the CLI uses its default home. |
+| `vision` | bool | no (default `false`) | Whether the account's models read images, allowing it to serve `browse`. The `false` default is fail-safe: an account serves `browse` only once it is marked. |
+
+An account is **never routed** if its `driver` is not in `builtinDrivers`, if
+it sets `home` on a driver that has no home variable, or if its `home` is
+neither absolute nor `~/`-prefixed. Launching such an account on the default
+home would spend another account's quota, so sc always adds it to
+`DANDELION_DISABLE`, refuses any route naming it, and names it once in a
+warning.
 
 ### Invocation
 
 Per firing, unless a cached route applies (below):
 
 ```
-DANDELION_DISABLE=<every provider sc cannot use for this firing> \
+DANDELION_DISABLE=<every account sc cannot use for this firing> \
   dandelion route [--high] --max-age 120 [configured args…]
 ```
 
-then, for the account the line names:
+Then, according to the routed account's `driver` in `builtinDrivers`:
 
-| Account | Delegated as | Environment |
-|---|---|---|
-| `claude` | Claude Code: `claude -p … --model <model> … --effort <effort>` | as sc's own (the default home, like `dandelion run`) |
-| `claude-work` | Claude Code, the same | `CLAUDE_CONFIG_DIR` = `DANDELION_CLAUDE_WORK_CONFIG_DIR`, else `~/.claude-work` |
-| `claude-animus` | Claude Code, the same | `CLAUDE_CONFIG_DIR` = `DANDELION_CLAUDE_ANIMUS_CONFIG_DIR`, else `~/.claude-animus` |
-| `claude-deepseek` | Claude Code, the same | `CLAUDE_CONFIG_DIR` = `DANDELION_CLAUDE_DEEPSEEK_CONFIG_DIR`, else `~/.claude-deepseek` |
-| `claude-ollama` | Claude Code, the same | `CLAUDE_CONFIG_DIR` = `DANDELION_CLAUDE_OLLAMA_CONFIG_DIR`, else `~/.claude-ollama` |
-| `agy` | Agy, `read_write` only | large prompts use a workdir-private mode-0600 file, removed afterwards |
-| `kimi` | Kimi Code, `read_exec` and `read_write` | private profile and prompt files per firing |
-| `grok` | Grok Build, `read_exec` and `read_write` | temporary prompt file and per-firing environment |
-| `codex` | Codex, `read_exec` and `read_write` | prompt on stdin; the personal Codex account |
-| `codex-animus` | Codex, the same driver and policies | `CODEX_HOME` = `DANDELION_CODEX_ANIMUS_HOME`, else `~/.codex-animus` |
-| `cursor` | Cursor Agent: `cursor-agent -p … --model <model>` (`read_write` only) | as sc's own |
-| `junie` | Junie, `read_write` only | isolated configuration and private large-prompt file |
-| `hermes` | Hermes Agent, `read_exec` and `read_write` | fresh temporary `HERMES_HOME` and `HOME`, with only the documented shared-auth exception |
-| `kilo` | Kilo, `read_exec` and `read_write`: `kilo run … --model <model> --variant <effort>` | `SC_KILO_MIN_BALANCE_USD=10`; fresh profile and balance-floor guard before launch |
+| Driver | Policies | Home variable | Delegated invocation and isolation |
+|---|---|---|---|
+| `claude` | `read_only`, `browse`, `read_exec`, `read_write` | `CLAUDE_CONFIG_DIR` | Claude Code: `claude -p … --model <model> … --effort <effort>`. Without `home`, sc leaves `CLAUDE_CONFIG_DIR` unset (so the CLI uses its default or ambient home). |
+| `cursor` | `read_write` | – | Cursor Agent: `cursor-agent -p … --model <model>`. |
+| `agy` | `read_write` | – | Agy with `--effort <effort>`; large prompts use a workdir-private mode-0600 file, removed afterwards. |
+| `codex` | `read_exec`, `read_write` | `CODEX_HOME` | Codex with `-c model_reasoning_effort=<effort>` and the prompt on stdin. Without `home`, sc leaves `CODEX_HOME` unset (and does not inherit ambient `CODEX_HOME`). |
+| `kimi` | `read_exec`, `read_write` | – | Kimi Code with `KIMI_MODEL_THINKING_EFFORT=<effort>` and private profile and prompt files per firing. |
+| `grok` | `read_exec`, `read_write` | – | Grok Build with `--reasoning-effort <effort>`, temporary prompt file and per-firing environment. |
+| `junie` | `read_write` | – | Junie with `--effort <effort>` (narrower `junie.Efforts` vocabulary), isolated configuration and private large-prompt file. |
+| `hermes` | `read_exec`, `read_write` | – | Hermes Agent with `--reasoning <effort>` and fresh temporary `HERMES_HOME` and `HOME` (with only the documented shared-auth exception). |
+| `kilo` | `read_exec`, `read_write` | – | Kilo: `kilo run … --model <model> --variant <effort>`, with `SC_KILO_MIN_BALANCE_USD=10` and a fresh profile and balance-floor guard before launch. |
 
-The `kilo` row uses `DriverKilo`. The table is `dandelion.Providers`,
-mirrored from dandelion's `src/app/launch.ts` (`TARGETS`, `ACCOUNT_HOMES`)
-and `src/probes/index.ts`.
-Copies of both live in `testdata/dandelion/` and
-`TestProviders_MatchPinnedDandelionSources` fails when they name an account
-the table does not classify; its `README.md` says how to refresh them. Each
-driver passes only effort values its own CLI accepts; unknown values are
-dropped rather than rewritten. Claude accepts `low`, `medium`, `high`,
-`xhigh` and `max`. Kilo maps the same supported values to `--variant`; its
-shipped standard and max lines are `deepseek/deepseek-v4.1-flash-1017 max`.
-The variables are looked up in the configured `env` first, then sc's
-environment. Delegated sessions use their driver's ordinary parser, policy
+Each driver passes only effort values its own CLI accepts; unknown values are
+dropped rather than rewritten. Claude, Agy, Codex, Kimi, Grok, Hermes and Kilo
+accept `low`, `medium`, `high`, `xhigh` and `max`; Junie accepts its own
+narrower list. Delegated sessions use their driver's ordinary parser, policy
 mapping and error classification, but errors and events carry the name
 `dandelion`. Delegated binaries are looked up on `PATH`: a `command` under
 another cartridge's config does not replace them (the factory sees only
@@ -659,8 +678,8 @@ another cartridge's config does not replace them (the factory sees only
 
 The router is given the user's whole environment, minus the markers a
 parent Claude Code session sets: it probes every provider the way the user's
-shell would. `DANDELION_DISABLE` is sc's list joined with whatever the user
-already disabled.
+shell would. `DANDELION_DISABLE` is sc's list of disallowed accounts from
+`accounts --json` joined with whatever the user already disabled.
 
 ### Tool policy
 
@@ -668,31 +687,28 @@ The adapter implements `agents.ToolPolicyEnforcer`:
 
 | `ToolPolicy` | Who gets it | Accounts it may route to | Enforcement |
 |---|---|---|---|
-| `read_only` | product owner | Claude accounts only | native, Claude Code's own flags |
-| `browse` | UX steward | `claude`, `claude-work` and `claude-animus` only | native, Claude Code's own flags and the browser server it is handed |
-| `read_exec` | testers | Claude, Codex, Codex Animus, Kimi, Grok, Hermes and Kilo | native, each selected driver's own controls |
-| `read_write` | engineers | every routable provider whose driver is installed | nothing to restrict (`none`) |
+| `read_only` | product owner | `claude` accounts only | native, Claude Code's own flags |
+| `browse` | UX steward | `claude` accounts with `"vision": true` only | native, Claude Code's own flags and the browser server it is handed |
+| `read_exec` | testers | `claude`, `codex`, `kimi`, `grok`, `hermes` and `kilo` accounts | native, each selected driver's own controls |
+| `read_write` | engineers | every routable account whose driver binary is on `PATH` | nothing to restrict (`none`) |
 
-`browse` is served by fewer accounts than Claude Code has. A browse firing
-is judged from screenshots, so it may only reach an account whose models
-read images: the three that run Anthropic's own models, marked `Vision` in
-`dandelion.Providers`. `claude-deepseek` and `claude-ollama` are Claude Code
-as well, and keep every other policy, but they front other model families
-that are not known to read images. For a browse firing they are in
-`DANDELION_DISABLE` with every non-Claude account, and a route that names
-one anyway is treated as no route and starts nothing. The decision is one
-function, `providerServes` in `internal/cartridge/dandelion/drivers.go`; an
-account added to the table serves `browse` only once it is marked.
+`browse` is served only by `claude` accounts whose `accounts --json` entry sets
+`"vision": true`. A browse firing is judged from screenshots, so Claude Code
+accounts fronting non-vision model families leave `vision` omitted or `false`
+and keep every other policy (`read_only`, `read_exec`, `read_write`). For a
+browse firing they are placed in `DANDELION_DISABLE` with every non-Claude
+account, and a route that names one anyway is treated as no route and starts
+nothing. The decision lives in one function, `accountServes` in
+`internal/cartridge/dandelion/drivers.go`.
 
 Because `read_only` and `read_exec` are held natively, no worktree copy is
 made and a planning product owner (which has no worktree) can fire on
 dandelion. Agy and Grok `read_only` are deliberately absent after failed live
-enforcement canaries; they are not approximated by another mode. Kilo also
-has no `read_only` route and never joins the high chain; it is only the
-standard route's final balance fallback. Defence in depth: a route that names
-an account the firing's policy or current binary availability does not allow
-is treated as no route and nothing is started, including a route cached
-before those conditions changed.
+enforcement canaries; they are not approximated by another mode. Kilo also has
+no `read_only` route. Defence in depth: a route that names an account the
+firing's policy or current binary availability does not allow (or an unroutable
+or unknown account) is treated as no route and nothing is started, including a
+route cached before those conditions changed.
 
 ### Kilo launch authorization
 
@@ -701,9 +717,9 @@ fresh route before delegating; immediately before every actual Kilo launch,
 the adapter separately runs `kilo profile --json` with a 20-second timeout.
 The balance must be strictly greater than the floor: exactly at the floor,
 below it, a failed profile, malformed JSON or a missing/invalid balance fails
-closed. A pre-launch budget refusal invalidates the Kilo route and reroutes
-without Kilo instead of launching its provider process or retiring the whole
-router.
+closed. A pre-launch budget refusal invalidates the route and reroutes afresh
+with **every `kilo`-driver account** excluded, instead of launching a provider
+process or retiring the whole router.
 
 `SC_KILO_MIN_BALANCE_USD=10` is set only by Dandelion's Kilo route mapper and
 is removed from the Kilo child environment. Direct Kilo use does not enable
@@ -722,8 +738,8 @@ seconds, so:
 
 - one answer serves every firing with the same mode and allowed account set
   for **2 minutes** (`dandelion.CacheTTL`), so `read_only` and `read_exec`
-  share one, and `read_write` has its own, as does `browse`, which fewer
-  accounts may serve;
+  share one when they have the same allowed accounts, and `read_write` and
+  `browse` each have their own when their allowed sets differ;
 - concurrent firings with the same key share **one** router call, and a
   firing whose context ends while it waits gives up without cancelling the
   call the others are waiting for; when the last waiter gives up (the run is
@@ -745,12 +761,15 @@ seconds, so:
   flight when an account fails is not cached, and the next call stays fresh
   until a fresh one succeeds.
 
-Failures are never cached.
+Route failures are never cached (whereas `accounts --json` is loaded once per
+adapter, caching either the list or its error).
 
 ### Error-kind mapping
 
 | What happened | Kind | Why |
 |---|---|---|
+| `<command> accounts --json` exits non-zero (e.g. older dandelion without `accounts`) | `not_installed`, naming the binary, command and first stderr line, asking to upgrade | older dandelion cannot list configured accounts; retrying will not fix it |
+| `<command> accounts --json` prints non-JSON/wrong shape, an empty list, an empty `id` or duplicate `id`s | `not_installed`, with a distinct message for each failure | broken or empty account list; a human must fix dandelion's configuration or version |
 | router prints `none` (exit 1, or exit 0) | `rate_limited`, `RetryAfter` 5 min | nothing has quota now; the supervisor pauses the cartridge and asks again |
 | router exits 1 without printing `none` | `crash`, with dandelion's first stderr line | Node exits 1 on an uncaught exception too; a broken router must not look like empty quota |
 | router exits 2 (`routes.json` unreadable or invalid) | `not_installed`, with dandelion's stderr reason | a human must fix the file. The closest kind that neither retries (`crash` would) nor retires the cartridge for the run (`credits_exhausted` would) |
@@ -758,7 +777,7 @@ Failures are never cached.
 | a line that is not `<model>[ <effort>] <account>`, or more than one line | `crash`, with the line | |
 | any other exit, a timeout (90 s), a cancelled wait | `crash`, `timeout`, `killed` | |
 | route names an account sc cannot drive, one the policy does not allow, or a benched one | `rate_limited`, `RetryAfter` 5 min | treated as no route |
-| every account the firing may use is benched | `rate_limited`, `RetryAfter` until the first is back (at most 5 min) | the router is not asked |
+| no configured account can serve the policy, or every eligible account is benched | `rate_limited`, `RetryAfter` 5 min (or until the first benched account is back) | the router is not asked |
 | delegated session: `credits_exhausted` | **`rate_limited`**, `RetryAfter` 1 min, account benched | the supervisor retires a cartridge *by name*; one empty account must not retire every other account behind the router |
 | delegated session: `auth` | **`rate_limited`**, `RetryAfter` 1 min, account benched | the supervisor fails an `auth` firing without a retry; one logged-out account must not fail firings another account can serve |
 | delegated session: `rate_limited` | `rate_limited`, `RetryAfter` the CLI's own but at most 1 min, account benched until the CLI's reset | the pause is per name too, so an account's (possibly hours-long) back-off would pause every account; the bench keeps that account out instead. When every account is out the next route says `none` |
@@ -766,17 +785,18 @@ Failures are never cached.
 | delegated session: anything else | unchanged | |
 
 Every delegated failure's message names the account and model, for example
-`cartridge dandelion: rate limited: account claude-work (claude-opus-5-5) is out of credits; routing again: …`.
+`cartridge dandelion: rate limited: account acct-a (claude-opus-5-5) is out of credits; routing again: …`.
 
 ### Detect and visibility
 
-`Detect` resolves the router on `PATH` and then runs the Claude adapter's
-Detect (`claude --version`, `claude auth status --json`) as the baseline for
+`Detect` resolves the router on `PATH`, loads the configured account list with
+`<command> accounts --json`, and then runs the Claude adapter's `Detect`
+(`claude --version`, `claude auth status --json`) as the baseline for
 `read_only`. Other delegated binaries are checked when each allowed route set
-is built and again before a cached route is used; Detect itself never asks for
-a route. `Status.Version` is Claude Code's, and `Status.Detail` describes the
-mode and baseline accounts rather than claiming that every restricted firing
-must use Claude.
+is built and again before a cached route is used; `Detect` itself never asks
+for a route. `Status.Version` is Claude Code's, and `Status.Detail` lists the
+mode, the routable accounts (with their driver), any skipped accounts (missing
+driver binary or unroutable configuration), and Claude Code's status.
 
 Each firing logs `dandelion routed a firing` to the run log with `agent`,
 `account`, `model`, `effort`, `mode`, `policy` and `cached`. `sc dash`
@@ -789,13 +809,12 @@ The agent's own `Model` in state and the TUI stays the configured mode
 ### Tests
 
 `internal/cartridge/dandelion` runs against a fake `dandelion`
-(`testutil.FakeBin`, answering from files so a test can change the route
-between calls and recording `DANDELION_DISABLE` per call) and fake delegated
-drivers replaying the adapter fixtures on a `PATH` without the real tools.
-The unit suite does not run the real router. Kilo's independent direct and
-delegated live checks, final offline gates, deployment evidence and remaining
-account-wide spending caveat are recorded in P2-20; earlier driver-family
-checks are in P2-18.
+(`testutil.FakeBin`, serving `accounts --json` and `route` from files so a test
+can vary the account list and route between calls and inspect
+`DANDELION_DISABLE` per call) and fake delegated drivers replaying the adapter
+fixtures on a `PATH` without the real tools. `TestDocs_SectionMatchesCode`
+holds this section against `builtinDrivers` and the `accounts --json` contract
+fields. The unit suite does not run the real router.
 
 ## Conformance suite
 
@@ -966,8 +985,9 @@ mock conformance suite passes 8/8 in the final integrated checks. The live
 evidence in P2-18 is provider-specific, not a claim of a complete live
 Dandelion conformance run.
 
-- `detect` passes when `dandelion` and its baseline Claude Code are on `PATH`;
-  other drivers are admitted only when their binaries are available.
+- `detect` passes when `dandelion` answers `accounts --json` and the baseline
+  Claude Code CLI is on `PATH`; other drivers are admitted only when their
+  binaries are available.
 - `echo`, `structured` and `refuse` are `read_only`, so they still route only
   to Claude and enforce its native write refusal. `timeout`, `kill` and
   `beads-readonly` are `read_exec` and may use any native driver in that
@@ -977,18 +997,11 @@ Dandelion conformance run.
   failure. The first check pays for a probe round; later checks can share the
   cached route.
 
-P2-18 records successful live policy, prompt, cancellation and isolation
-checks, but Hermes' model-dependent checks remain blocked by runtime account
-authentication. The personal Codex echo is also auth-blocked; Codex Animus
-passed independently and is not evidence for the personal account.
-
 ## Adding a new cartridge
 
 **Claude Code, Cursor Agent, Agy, Codex, Kimi, Grok Build, Junie, Hermes
-Agent and the dandelion router ship today (D-29, D-30, D-37).** Animus
-(P2-05) and a custom-command adapter (P2-06) remain planned and blocked until
-the human reopens them; `codex-animus` is already supported only as a
-Dandelion provider through Codex, not as the generic Animus adapter. This
+Agent, Kilo and the dandelion router ship today (D-29, D-30, D-37, D-40).** A
+custom-command adapter remains planned. This
 guide is for the planned work or any other LLM CLI: the interface, registry,
 mock, selection policy, structured-output contract and conformance suite are
 adapter-agnostic, so a new cartridge is **one package under

@@ -74,11 +74,11 @@ func runCodex(t *testing.T, a *Adapter, spec cartridge.RunSpec) ([]cartridge.Ses
 
 func TestRegistryAndFactoryAccountNames(t *testing.T) {
 	assert.True(t, cartridge.Default.Has(Name))
-	assert.False(t, cartridge.Default.Has(AnimusName), "codex-animus is only a Dandelion delegated account")
-	_, err := cartridge.New(AnimusName, config.Cartridge{})
+	assert.False(t, cartridge.Default.Has("codex-alt"), "extra codex accounts are configured in dandelion, not registered separately")
+	_, err := cartridge.New("codex-alt", config.Cartridge{})
 	require.Error(t, err)
 
-	for _, name := range []string{Name, AnimusName, "dandelion"} {
+	for _, name := range []string{Name, "dandelion"} {
 		a := codexAdapter(t, name, config.Cartridge{})
 		assert.Equal(t, name, a.Name())
 		assert.Equal(t, "codex", a.Binary())
@@ -212,9 +212,9 @@ func TestRun_ReadOnlyNeverStarts(t *testing.T) {
 }
 
 func TestRun_AccountHomeIsolation(t *testing.T) {
-	t.Run("personal does not inherit ambient Animus home", func(t *testing.T) {
+	t.Run("direct codex does not inherit ambient CODEX_HOME", func(t *testing.T) {
 		codexShim(t)
-		t.Setenv("CODEX_HOME", "/accounts/animus")
+		t.Setenv("CODEX_HOME", "/accounts/other-home")
 		dump := filepath.Join(t.TempDir(), "env")
 		a := codexAdapter(t, Name, config.Cartridge{})
 		spec := codexSpec(t, map[string]string{
@@ -227,73 +227,38 @@ func TestRun_AccountHomeIsolation(t *testing.T) {
 		assert.NotContains(t, string(data), "CODEX_HOME=")
 	})
 
-	t.Run("personal explicit home is preserved", func(t *testing.T) {
+	t.Run("explicit home is preserved with RunSpec winning over config", func(t *testing.T) {
 		codexShim(t)
-		t.Setenv("CODEX_HOME", "/accounts/animus")
+		t.Setenv("CODEX_HOME", "/accounts/ambient-home")
 		dump := filepath.Join(t.TempDir(), "env")
-		a := codexAdapter(t, Name, config.Cartridge{Env: map[string]string{"CODEX_HOME": "/accounts/personal-config"}})
+		a := codexAdapter(t, Name, config.Cartridge{Env: map[string]string{"CODEX_HOME": "/accounts/config-home"}})
 		spec := codexSpec(t, map[string]string{
-			"CODEX_HOME": "/accounts/personal-spec", "SC_CODEX_ENV_DUMP": dump,
+			"CODEX_HOME": "/accounts/spec-home", "SC_CODEX_ENV_DUMP": dump,
 			"SC_CODEX_FIXTURE": codexFixture(t, "success.jsonl"),
 		})
 		_, _, err := runCodex(t, a, spec)
 		require.NoError(t, err)
 		data, err := os.ReadFile(dump)
 		require.NoError(t, err)
-		assert.Contains(t, string(data), "CODEX_HOME=/accounts/personal-spec\n")
-		assert.NotContains(t, string(data), "/accounts/animus")
+		assert.Contains(t, string(data), "CODEX_HOME=/accounts/spec-home\n")
+		assert.NotContains(t, string(data), "/accounts/ambient-home")
 	})
 
 	t.Run("Dandelion delegate preserves its explicitly mapped home", func(t *testing.T) {
 		codexShim(t)
-		t.Setenv(animusHomeEnv, "/accounts/unrelated-fallback")
+		t.Setenv("CODEX_HOME", "/accounts/ambient-home")
 		dump := filepath.Join(t.TempDir(), "env")
 		a := codexAdapter(t, "dandelion", config.Cartridge{})
 		spec := codexSpec(t, map[string]string{
-			"CODEX_HOME": "/accounts/delegated-animus", "SC_CODEX_ENV_DUMP": dump,
+			"CODEX_HOME": "/accounts/delegated-home", "SC_CODEX_ENV_DUMP": dump,
 			"SC_CODEX_FIXTURE": codexFixture(t, "success.jsonl"),
 		})
 		_, _, err := runCodex(t, a, spec)
 		require.NoError(t, err)
 		data, err := os.ReadFile(dump)
 		require.NoError(t, err)
-		assert.Contains(t, string(data), "CODEX_HOME=/accounts/delegated-animus\n")
-		assert.NotContains(t, string(data), "/accounts/unrelated-fallback")
-	})
-
-	t.Run("Animus Dandelion home wins over every other layer", func(t *testing.T) {
-		codexShim(t)
-		t.Setenv(animusHomeEnv, "/accounts/animus-dandelion")
-		dump := filepath.Join(t.TempDir(), "env")
-		a := codexAdapter(t, AnimusName, config.Cartridge{Env: map[string]string{"CODEX_HOME": "/accounts/personal-config"}})
-		spec := codexSpec(t, map[string]string{
-			"CODEX_HOME": "/accounts/personal-spec", "SC_CODEX_ENV_DUMP": dump,
-			"SC_CODEX_FIXTURE": codexFixture(t, "success.jsonl"),
-		})
-		_, _, err := runCodex(t, a, spec)
-		require.NoError(t, err)
-		data, err := os.ReadFile(dump)
-		require.NoError(t, err)
-		assert.Contains(t, string(data), "CODEX_HOME=/accounts/animus-dandelion\n")
-		assert.NotContains(t, string(data), "/accounts/personal-")
-	})
-
-	t.Run("Animus fallback does not leak ambient personal home", func(t *testing.T) {
-		codexShim(t)
-		t.Setenv(animusHomeEnv, "")
-		t.Setenv("CODEX_HOME", "/accounts/personal")
-		dump := filepath.Join(t.TempDir(), "env")
-		a := codexAdapter(t, AnimusName, config.Cartridge{})
-		a.homeDir = func() (string, error) { return "/home/test", nil }
-		spec := codexSpec(t, map[string]string{
-			"SC_CODEX_ENV_DUMP": dump, "SC_CODEX_FIXTURE": codexFixture(t, "success.jsonl"),
-		})
-		_, _, err := runCodex(t, a, spec)
-		require.NoError(t, err)
-		data, err := os.ReadFile(dump)
-		require.NoError(t, err)
-		assert.Contains(t, string(data), "CODEX_HOME=/home/test/.codex-animus\n")
-		assert.NotContains(t, string(data), "CODEX_HOME=/accounts/personal\n")
+		assert.Contains(t, string(data), "CODEX_HOME=/accounts/delegated-home\n")
+		assert.NotContains(t, string(data), "/accounts/ambient-home")
 	})
 }
 
@@ -317,7 +282,7 @@ func TestRun_EnvironmentIsClean(t *testing.T) {
 }
 
 func TestInheritEnvSortedUniqueAndNoAmbientHome(t *testing.T) {
-	t.Setenv("CODEX_HOME", "/accounts/animus")
+	t.Setenv("CODEX_HOME", "/accounts/isolated-home")
 	t.Setenv("CODEX_API_KEY", "key")
 	got := InheritEnv([]string{"HOME", "CODEX_API_KEY", "CODEX_HOME"})
 	assert.True(t, sort.StringsAreSorted(got))

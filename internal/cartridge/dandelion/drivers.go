@@ -23,12 +23,15 @@ import (
 // driverCapabilities is the complete integration contract for a delegated
 // CLI. factory is the adapter's ordinary cartridge.Factory. policies declares
 // only policies the adapter can hold: native restriction, or none for an
-// unrestricted read_write firing. checkBinary removes its providers from
-// routing when binary is absent. mapRoute customizes the routed model, effort
-// and account environment; nil uses routeModel.
+// unrestricted read_write firing. checkBinary removes its accounts from
+// routing when binary is absent. homeEnv names the environment variable that
+// carries an account-specific config home (empty when the driver has none).
+// mapRoute customizes the routed model, effort and driver environment; nil
+// uses routeModel.
 type driverCapabilities struct {
 	binary      string
 	checkBinary bool
+	homeEnv     string
 	factory     cartridge.Factory
 	policies    map[cartridge.ToolPolicy]agents.EnforcementMode
 	detail      string
@@ -39,10 +42,11 @@ type driverCapabilities struct {
 // where the delegated adapter has exact native controls. agy and Grok
 // read_only stay absent because their installed-CLI canaries failed. browse
 // appears under Claude Code alone, the one adapter sc can hand a browser;
-// which of its accounts may serve it is decided per account (providerServes).
+// which of its accounts may serve it is decided per account (accountServes).
 var builtinDrivers = map[Driver]driverCapabilities{
 	DriverClaude: {
 		binary:  claude.Name,
+		homeEnv: "CLAUDE_CONFIG_DIR",
 		factory: claude.New,
 		policies: map[cartridge.ToolPolicy]agents.EnforcementMode{
 			cartridge.ToolReadOnly:  agents.EnforceNative,
@@ -70,7 +74,7 @@ var builtinDrivers = map[Driver]driverCapabilities{
 		detail: "agy", mapRoute: argumentRoute("--effort", Efforts),
 	},
 	DriverCodex: {
-		binary: codex.Name, checkBinary: true, factory: codex.New,
+		binary: codex.Name, checkBinary: true, homeEnv: "CODEX_HOME", factory: codex.New,
 		policies: map[cartridge.ToolPolicy]agents.EnforcementMode{
 			cartridge.ToolReadExec:  agents.EnforceNative,
 			cartridge.ToolReadWrite: agents.EnforceNone,
@@ -167,23 +171,48 @@ func driverAvailable(drivers map[Driver]driverCapabilities, driver Driver) bool 
 	return err == nil
 }
 
-// providerServes is the one place that decides whether an account may serve
-// a policy. The driver must hold the policy, and a browse firing, which is
-// judged from screenshots, additionally needs an account whose models read
-// images (Provider.Vision): a driver that can be handed a browser is not
-// enough when the model behind the account cannot see what it shows.
-func providerServes(drivers map[Driver]driverCapabilities, p Provider, policy cartridge.ToolPolicy) bool {
-	if policy.AllowsBrowser() && !p.Vision {
-		return false
+// unroutableReason reports why acct can never be routed, or "" when it is
+// routable: an unknown driver, a home whose driver has no home environment
+// variable, or a home that is neither absolute nor `~/`-prefixed. Launching
+// an account with a bad or unsupported home on the default home would spend
+// another account's quota.
+func unroutableReason(drivers map[Driver]driverCapabilities, acct Account) string {
+	capabilities, ok := drivers[acct.Driver]
+	if !ok || capabilities.factory == nil {
+		return "unsupported driver"
 	}
-	return driverAllows(drivers, p.Driver, policy)
+	if acct.Home != "" {
+		if capabilities.homeEnv == "" {
+			return "driver has no home environment variable"
+		}
+		if !validAccountHome(acct.Home) {
+			return "home is neither absolute nor ~/-prefixed"
+		}
+	}
+	return ""
 }
 
-func allowedProviders(providers []Provider, drivers map[Driver]driverCapabilities, policy cartridge.ToolPolicy, available func(Driver) bool) []string {
+// accountServes is the one place that decides whether an account may serve
+// a policy. The account must be routable, its driver must hold the policy,
+// and a browse firing, which is judged from screenshots, additionally needs
+// an account whose models read images (Account.Vision): a driver that can be
+// handed a browser is not enough when the model behind the account cannot
+// see what it shows.
+func accountServes(drivers map[Driver]driverCapabilities, acct Account, policy cartridge.ToolPolicy) bool {
+	if unroutableReason(drivers, acct) != "" {
+		return false
+	}
+	if policy.AllowsBrowser() && !acct.Vision {
+		return false
+	}
+	return driverAllows(drivers, acct.Driver, policy)
+}
+
+func allowedAccounts(accounts []Account, drivers map[Driver]driverCapabilities, policy cartridge.ToolPolicy, available func(Driver) bool) []string {
 	var out []string
-	for _, p := range providers {
-		if providerServes(drivers, p, policy) && available(p.Driver) {
-			out = append(out, p.ID)
+	for _, acct := range accounts {
+		if accountServes(drivers, acct, policy) && available(acct.Driver) {
+			out = append(out, acct.ID)
 		}
 	}
 	return out
@@ -191,13 +220,11 @@ func allowedProviders(providers []Provider, drivers map[Driver]driverCapabilitie
 
 // delegateRequest is one routed firing before its driver maps the route.
 type delegateRequest struct {
-	provider  Provider
-	route     Route
-	spec      cartridge.RunSpec
-	env       map[string]string
-	lookupEnv func(string) (string, bool)
-	homeDir   func() (string, error)
-	logger    *slog.Logger
+	account Account
+	route   Route
+	spec    cartridge.RunSpec
+	env     map[string]string
+	logger  *slog.Logger
 }
 
 // delegateMapping is the adapter configuration and run spec to launch. effort
@@ -242,7 +269,7 @@ func mapEffort(request delegateRequest, efforts []string, apply func(*delegateMa
 	if !slices.Contains(efforts, effort) {
 		if effort != "" {
 			request.logger.Warn("dandelion route has an effort the delegated CLI does not accept; dropped",
-				slog.String("driver", string(request.provider.Driver)), slog.String("route", request.route.String()))
+				slog.String("driver", string(request.account.Driver)), slog.String("route", request.route.String()))
 		}
 		return mapped, nil
 	}
@@ -252,21 +279,9 @@ func mapEffort(request delegateRequest, efforts []string, apply func(*delegateMa
 }
 
 func codexRoute(request delegateRequest) (delegateMapping, error) {
-	mapped, err := mapEffort(request, Efforts, func(mapped *delegateMapping, effort string) {
+	return mapEffort(request, Efforts, func(mapped *delegateMapping, effort string) {
 		mapped.cfg.Args = []string{"-c", "model_reasoning_effort=" + effort}
 	})
-	if err != nil || request.provider.ID != codex.AnimusName {
-		return mapped, err
-	}
-	home := request.provider
-	home.ConfigDirEnv = "DANDELION_CODEX_ANIMUS_HOME"
-	home.ConfigDirFallback = ".codex-animus"
-	dir, err := home.configDir(request.lookupEnv, request.homeDir)
-	if err != nil {
-		return delegateMapping{}, err
-	}
-	mapped.spec.Env = withChildEnv(mapped.spec.Env, map[string]string{"CODEX_HOME": dir})
-	return mapped, nil
 }
 
 func kimiRoute(request delegateRequest) (delegateMapping, error) {
@@ -288,13 +303,6 @@ func claudeRoute(request delegateRequest) (delegateMapping, error) {
 	mapped, err := routeModel(request)
 	if err != nil {
 		return delegateMapping{}, err
-	}
-	dir, err := request.provider.configDir(request.lookupEnv, request.homeDir)
-	if err != nil {
-		return delegateMapping{}, err
-	}
-	if dir != "" {
-		mapped.spec.Env = withChildEnv(mapped.spec.Env, map[string]string{"CLAUDE_CONFIG_DIR": dir})
 	}
 	mapped.effort = request.route.Effort
 	if slices.Contains(Efforts, mapped.effort) {
@@ -326,14 +334,13 @@ func withChildEnv(base, overrides map[string]string) map[string]string {
 	return out
 }
 
-func (a *Adapter) delegate(p Provider, r Route, spec *cartridge.RunSpec) (cartridge.Cartridge, string, error) {
-	capabilities, ok := a.drivers[p.Driver]
+func (a *Adapter) delegate(acct Account, r Route, spec *cartridge.RunSpec) (cartridge.Cartridge, string, error) {
+	capabilities, ok := a.drivers[acct.Driver]
 	if !ok || capabilities.factory == nil {
-		return nil, "", fmt.Errorf("dandelion has no factory for driver %q", p.Driver)
+		return nil, "", fmt.Errorf("dandelion has no factory for driver %q", acct.Driver)
 	}
 	request := delegateRequest{
-		provider: p, route: r, spec: *spec, env: a.cfg.Env,
-		lookupEnv: a.lookupEnv, homeDir: a.homeDir, logger: a.log(),
+		account: acct, route: r, spec: *spec, env: a.cfg.Env, logger: a.log(),
 	}
 	mapper := capabilities.mapRoute
 	if mapper == nil {
@@ -343,12 +350,23 @@ func (a *Adapter) delegate(p Provider, r Route, spec *cartridge.RunSpec) (cartri
 	if err != nil {
 		return nil, "", cartridge.NewError(cartridge.KindCrash, a.name, "", err)
 	}
+	if acct.Home != "" {
+		if capabilities.homeEnv == "" || !validAccountHome(acct.Home) {
+			return nil, "", cartridge.NewError(cartridge.KindCrash, a.name,
+				fmt.Sprintf("dandelion account %q has an unusable home for driver %q", acct.ID, acct.Driver), nil)
+		}
+		dir, herr := expandHome(acct.ID, acct.Home, a.homeDir)
+		if herr != nil {
+			return nil, "", cartridge.NewError(cartridge.KindCrash, a.name, "", herr)
+		}
+		mapped.spec.Env = withChildEnv(mapped.spec.Env, map[string]string{capabilities.homeEnv: dir})
+	}
 	inner, err := capabilities.factory(a.name, mapped.cfg)
 	if err != nil {
-		return nil, "", fmt.Errorf("building dandelion driver %q: %w", p.Driver, err)
+		return nil, "", fmt.Errorf("building dandelion driver %q: %w", acct.Driver, err)
 	}
 	if inner == nil {
-		return nil, "", fmt.Errorf("building dandelion driver %q: factory returned nil", p.Driver)
+		return nil, "", fmt.Errorf("building dandelion driver %q: factory returned nil", acct.Driver)
 	}
 	*spec = mapped.spec
 	return inner, mapped.effort, nil

@@ -25,7 +25,12 @@ import (
 func TestCartridgeDandelionAddAndSelect(t *testing.T) {
 	home := cartridgeTestEnv(t)
 	t.Setenv("PATH", "/usr/bin:/bin")
-	router := testutil.FakeBin(t, dandelion.DefaultBinary, `echo "dandelion was asked for a route" >&2; exit 9`)
+	router := testutil.FakeBin(t, dandelion.DefaultBinary, `if [ "$1" = "accounts" ] && [ "$2" = "--json" ]; then
+  printf '%s\n' '[{"id":"acct-a","driver":"claude","vision":true},{"id":"acct-b","driver":"codex"}]'
+  exit 0
+fi
+echo "dandelion was asked for a route" >&2
+exit 9`)
 	testutil.FakeBin(t, "claude", `
 case "$1" in
   --version) echo "2.1.309 (Claude Code)";;
@@ -67,5 +72,6 @@ esac`)
 	en, err = agents.EnforcementFor(c, cartridge.ToolBrowse)
 	require.NoError(t, err)
 	assert.True(t, en.Native(), "a UX steward on dandelion is given its browser through a Claude Code account")
-	assert.Empty(t, router.ArgLists(t), "selecting the cartridge ran a probe round")
+	assert.Equal(t, [][]string{{"accounts", "--json"}}, router.ArgLists(t),
+		"selecting the cartridge loads accounts once and never runs a route probe")
 }

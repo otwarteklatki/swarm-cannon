@@ -387,9 +387,9 @@ func TestRunCartridgeFlag(t *testing.T) {
 	require.Equal(t, 0, code)
 	require.Contains(t, stdout, "cartridge  mock (default model, command mock) (from flag)\n")
 
-	_, stderr, code := runResolve(t, repo, "--cartridge", "codex-animus")
+	_, stderr, code := runResolve(t, repo, "--cartridge", "nosuchcli")
 	require.Equal(t, 1, code)
-	require.Equal(t, "sc: cartridge \"codex-animus\" is not supported yet (only \"claude\", \"cursor\", \"dandelion\", \"agy\", \"codex\", \"kimi\", \"grok\", \"junie\", \"hermes\", \"kilo\", \"mock\" for now)\n", stderr)
+	require.Equal(t, "sc: cartridge \"nosuchcli\" is not supported yet (only \"claude\", \"cursor\", \"dandelion\", \"agy\", \"codex\", \"kimi\", \"grok\", \"junie\", \"hermes\", \"kilo\", \"mock\" for now)\n", stderr)
 
 	_, stderr, code = runResolve(t, repo, "--cartridge", "")
 	require.Equal(t, 1, code)

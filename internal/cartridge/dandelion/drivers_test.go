@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -68,47 +69,63 @@ func (f *fakeDriverCartridge) ToolPolicyEnforcement(policy cartridge.ToolPolicy)
 	}, nil
 }
 
-func TestEnabledDriverIdentities(t *testing.T) {
+func TestBuiltinDriversCapabilitiesAndHomeEnv(t *testing.T) {
 	t.Parallel()
-	for id, driver := range map[string]Driver{
-		"agy": DriverAgy, "codex": DriverCodex, "kimi": DriverKimi,
-		"grok": DriverGrok, "junie": DriverJunie, "hermes": DriverHermes, "kilo": DriverKilo,
-	} {
-		assert.Equal(t, id, string(driver))
-		p, ok := providerByID(id)
-		require.True(t, ok)
-		assert.Equal(t, driver, p.Driver)
-		capabilities, registered := builtinDrivers[driver]
-		assert.True(t, registered, "%s has a verified factory", id)
-		assert.NotNil(t, capabilities.factory)
-		assert.True(t, capabilities.checkBinary)
-		assert.NotEmpty(t, capabilities.binary)
+	wantHomeEnv := map[Driver]string{
+		DriverClaude: "CLAUDE_CONFIG_DIR",
+		DriverCodex:  "CODEX_HOME",
+		DriverCursor: "",
+		DriverAgy:    "",
+		DriverKimi:   "",
+		DriverGrok:   "",
+		DriverJunie:  "",
+		DriverHermes: "",
+		DriverKilo:   "",
 	}
-	p, ok := providerByID("codex-animus")
-	require.True(t, ok)
-	assert.Equal(t, DriverCodex, p.Driver, "codex-animus reuses Codex with an isolated CODEX_HOME")
-	assert.NotContains(t, config.KnownCartridges, "codex-animus")
+	assert.Len(t, builtinDrivers, len(wantHomeEnv))
+	for driver, homeEnv := range wantHomeEnv {
+		capabilities, registered := builtinDrivers[driver]
+		require.True(t, registered, "%s has a registered driver entry", driver)
+		assert.NotNil(t, capabilities.factory, driver)
+		assert.NotEmpty(t, capabilities.binary, driver)
+		assert.Equal(t, homeEnv, capabilities.homeEnv, driver)
+		if driver != DriverClaude {
+			assert.True(t, capabilities.checkBinary, driver)
+		}
+	}
 }
 
 func TestDriverPolicyMatrix(t *testing.T) {
 	t.Parallel()
+	accounts := []Account{
+		{ID: "acct-claude-v", Driver: DriverClaude, Vision: true},
+		{ID: "acct-claude-nv", Driver: DriverClaude},
+		{ID: "acct-cursor", Driver: DriverCursor},
+		{ID: "acct-agy", Driver: DriverAgy},
+		{ID: "acct-codex", Driver: DriverCodex},
+		{ID: "acct-kimi", Driver: DriverKimi},
+		{ID: "acct-grok", Driver: DriverGrok},
+		{ID: "acct-junie", Driver: DriverJunie},
+		{ID: "acct-hermes", Driver: DriverHermes},
+		{ID: "acct-kilo", Driver: DriverKilo},
+		{ID: "acct-unknown", Driver: "nosuchcli"},
+	}
 	policies := cartridge.ToolPolicies()
-	for _, p := range Providers {
+	for _, acct := range accounts {
 		for _, policy := range policies {
-			want := p.Driver == DriverClaude ||
-				(policy == cartridge.ToolReadExec && (p.Driver == DriverCodex || p.Driver == DriverKimi || p.Driver == DriverGrok || p.Driver == DriverHermes || p.Driver == DriverKilo)) ||
-				(policy == cartridge.ToolReadWrite && p.Driver != DriverNone)
+			_, known := builtinDrivers[acct.Driver]
+			want := acct.Driver == DriverClaude ||
+				(policy == cartridge.ToolReadExec && (acct.Driver == DriverCodex || acct.Driver == DriverKimi || acct.Driver == DriverGrok || acct.Driver == DriverHermes || acct.Driver == DriverKilo)) ||
+				(policy == cartridge.ToolReadWrite && known)
 			if policy == cartridge.ToolBrowse {
-				// Not every Claude Code account: only the three that run
-				// Anthropic models, which read screenshots.
-				want = p.ID == "claude" || p.ID == "claude-work" || p.ID == "claude-animus"
+				want = acct.Driver == DriverClaude && acct.Vision
 			}
-			assert.Equal(t, want, p.allows(policy), "%s %s", p.ID, policy)
-			got := allowedProviders([]Provider{p}, builtinDrivers, policy, func(Driver) bool { return true })
+			assert.Equal(t, want, accountServes(builtinDrivers, acct, policy), "%s %s", acct.ID, policy)
+			got := allowedAccounts([]Account{acct}, builtinDrivers, policy, func(Driver) bool { return true })
 			if want {
-				assert.Equal(t, []string{p.ID}, got, "%s %s", p.ID, policy)
+				assert.Equal(t, []string{acct.ID}, got, "%s %s", acct.ID, policy)
 			} else {
-				assert.Empty(t, got, "%s %s", p.ID, policy)
+				assert.Empty(t, got, "%s %s", acct.ID, policy)
 			}
 		}
 	}
@@ -130,8 +147,8 @@ func TestFakeDriverProviderPoliciesAndStaleRoute(t *testing.T) {
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	fake := &fakeDriver{native: true}
 	driver := Driver("fake")
-	provider := Provider{ID: "fake-account", Driver: driver}
-	a.providers = []Provider{provider}
+	acct := Account{ID: "fake-account", Driver: driver}
+	seedAccounts(a, acct)
 	a.drivers = map[Driver]driverCapabilities{
 		driver: {
 			factory: fake.factory,
@@ -143,12 +160,12 @@ func TestFakeDriverProviderPoliciesAndStaleRoute(t *testing.T) {
 		},
 	}
 
-	readOnly := a.allowed(cartridge.ToolReadOnly)
-	assert.Equal(t, []string{provider.ID}, readOnly)
-	assert.Empty(t, a.allowed(cartridge.ToolReadExec))
-	assert.Equal(t, []string{provider.ID}, a.allowed(cartridge.ToolReadWrite))
-	assert.True(t, a.routeUsable(provider, readOnly, cartridge.ToolReadOnly))
-	assert.False(t, a.routeUsable(provider, []string{provider.ID}, cartridge.ToolReadExec),
+	readOnly := a.allowed([]Account{acct}, cartridge.ToolReadOnly)
+	assert.Equal(t, []string{acct.ID}, readOnly)
+	assert.Empty(t, a.allowed([]Account{acct}, cartridge.ToolReadExec))
+	assert.Equal(t, []string{acct.ID}, a.allowed([]Account{acct}, cartridge.ToolReadWrite))
+	assert.True(t, a.routeUsable(acct, readOnly, cartridge.ToolReadOnly))
+	assert.False(t, a.routeUsable(acct, []string{acct.ID}, cartridge.ToolReadExec),
 		"a cached route cannot change the driver's policy capabilities")
 
 	en, err := a.ToolPolicyEnforcement(cartridge.ToolReadOnly)
@@ -166,19 +183,19 @@ func TestFakeDriverProviderPoliciesAndStaleRoute(t *testing.T) {
 	capabilities.checkBinary = true
 	capabilities.binary = "sc-test-driver-not-on-path"
 	a.drivers[driver] = capabilities
-	assert.False(t, a.routeUsable(provider, readOnly, cartridge.ToolReadOnly),
+	assert.False(t, a.routeUsable(acct, readOnly, cartridge.ToolReadOnly),
 		"a cached route is rejected when the delegated binary becomes unavailable")
-	assert.Empty(t, a.allowed(cartridge.ToolReadOnly))
+	assert.Empty(t, a.allowed([]Account{acct}, cartridge.ToolReadOnly))
 }
 
 func TestToolPolicyEnforcementChecksEveryEligibleDriver(t *testing.T) {
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	first := &fakeDriver{native: true}
 	second := &fakeDriver{native: true}
-	a.providers = []Provider{
-		{ID: "first-account", Driver: "fake-first"},
-		{ID: "second-account", Driver: "fake-second"},
-	}
+	seedAccounts(a,
+		Account{ID: "first-account", Driver: "fake-first"},
+		Account{ID: "second-account", Driver: "fake-second"},
+	)
 	a.drivers = map[Driver]driverCapabilities{
 		"fake-first": {
 			factory: first.factory, detail: "first fake",
@@ -202,7 +219,7 @@ func TestFakeDriverRejectsUnverifiedNativeEnforcement(t *testing.T) {
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	fake := &fakeDriver{native: false}
 	driver := Driver("fake-unverified")
-	a.providers = []Provider{{ID: "fake-account", Driver: driver}}
+	seedAccounts(a, Account{ID: "fake-account", Driver: driver})
 	a.drivers = map[Driver]driverCapabilities{
 		driver: {
 			factory: fake.factory,
@@ -219,9 +236,10 @@ func TestFakeDriverRouteMappingAndDirectRun(t *testing.T) {
 	a, _, _ := newAdapter(t, config.Cartridge{Env: map[string]string{"FROM_CONFIG": "yes"}})
 	fake := &fakeDriver{native: true}
 	driver := Driver("fake-codex")
-	provider := Provider{ID: "fake-codex-account", Driver: driver}
+	acct := Account{ID: "fake-codex-account", Driver: driver, Home: "/accounts/alt-codex"}
 	a.drivers[driver] = driverCapabilities{
 		factory: fake.factory,
+		homeEnv: "CODEX_HOME",
 		mapRoute: func(request delegateRequest) (delegateMapping, error) {
 			mapped, err := routeModel(request)
 			if err != nil {
@@ -229,19 +247,18 @@ func TestFakeDriverRouteMappingAndDirectRun(t *testing.T) {
 			}
 			mapped.cfg.Args = []string{"--reasoning", request.route.Effort}
 			mapped.effort = request.route.Effort
-			mapped.spec.Env = withChildEnv(mapped.spec.Env, map[string]string{"CODEX_HOME": "/accounts/animus"})
 			return mapped, nil
 		},
 	}
 	originalEnv := map[string]string{"KEEP": "yes", "CODEX_HOME": "/default"}
 	run := spec(t, cartridge.ToolReadWrite, originalEnv)
-	route := Route{Model: "routed-model", Effort: "high", Account: provider.ID}
+	route := Route{Model: "routed-model", Effort: "high", Account: acct.ID}
 
-	inner, effort, err := a.delegate(provider, route, &run)
+	inner, effort, err := a.delegate(acct, route, &run)
 	require.NoError(t, err)
 	assert.Equal(t, "high", effort)
 	assert.Equal(t, "routed-model", run.Model)
-	assert.Equal(t, map[string]string{"KEEP": "yes", "CODEX_HOME": "/accounts/animus"}, run.Env)
+	assert.Equal(t, map[string]string{"KEEP": "yes", "CODEX_HOME": "/accounts/alt-codex"}, run.Env)
 	assert.Equal(t, map[string]string{"KEEP": "yes", "CODEX_HOME": "/default"}, originalEnv,
 		"account isolation must not mutate the caller's environment")
 	require.Len(t, fake.configs, 1)
@@ -262,10 +279,10 @@ func TestDefaultRouteMappingDropsEffort(t *testing.T) {
 	a, _, _ := newAdapter(t, config.Cartridge{})
 	fake := &fakeDriver{native: true}
 	driver := Driver("fake-default")
-	provider := Provider{ID: "fake-account", Driver: driver}
+	acct := Account{ID: "fake-account", Driver: driver}
 	a.drivers[driver] = driverCapabilities{factory: fake.factory}
 	run := spec(t, cartridge.ToolReadWrite, nil)
-	_, effort, err := a.delegate(provider, Route{Model: "routed", Effort: "max", Account: provider.ID}, &run)
+	_, effort, err := a.delegate(acct, Route{Model: "routed", Effort: "max", Account: acct.ID}, &run)
 	require.NoError(t, err)
 	assert.Empty(t, effort)
 	assert.Equal(t, "routed", run.Model)
@@ -313,29 +330,27 @@ func delegatedArgs(t *testing.T, inner cartridge.Cartridge, run cartridge.RunSpe
 
 func TestRoutedEffortAndPolicyArgs(t *testing.T) {
 	cases := []struct {
-		account string
+		acct    Account
 		policy  cartridge.ToolPolicy
 		want    string
 		wantEnv map[string]string
 	}{
-		{"agy", cartridge.ToolReadWrite, "--effort high --mode accept-edits --dangerously-skip-permissions", nil},
-		{"codex", cartridge.ToolReadExec, "-c model_reasoning_effort=high", nil},
-		{"kimi", cartridge.ToolReadExec, "--agent-file profile", map[string]string{"KIMI_MODEL_THINKING_EFFORT": "high"}},
-		{"grok", cartridge.ToolReadExec, "--reasoning-effort high --permission-mode bypassPermissions", nil},
-		{"junie", cartridge.ToolReadWrite, "--effort high --task", nil},
-		{"hermes", cartridge.ToolReadExec, "--toolsets terminal --reasoning high", nil},
-		{"kilo", cartridge.ToolReadExec, "run --variant high", map[string]string{"SC_KILO_MIN_BALANCE_USD": "10"}},
+		{Account{ID: "acct-agy", Driver: DriverAgy}, cartridge.ToolReadWrite, "--effort high --mode accept-edits --dangerously-skip-permissions", nil},
+		{Account{ID: "acct-codex", Driver: DriverCodex}, cartridge.ToolReadExec, "-c model_reasoning_effort=high", nil},
+		{Account{ID: "acct-kimi", Driver: DriverKimi}, cartridge.ToolReadExec, "--agent-file profile", map[string]string{"KIMI_MODEL_THINKING_EFFORT": "high"}},
+		{Account{ID: "acct-grok", Driver: DriverGrok}, cartridge.ToolReadExec, "--reasoning-effort high --permission-mode bypassPermissions", nil},
+		{Account{ID: "acct-junie", Driver: DriverJunie}, cartridge.ToolReadWrite, "--effort high --task", nil},
+		{Account{ID: "acct-hermes", Driver: DriverHermes}, cartridge.ToolReadExec, "--toolsets terminal --reasoning high", nil},
+		{Account{ID: "acct-kilo", Driver: DriverKilo}, cartridge.ToolReadExec, "run --variant high", map[string]string{"SC_KILO_MIN_BALANCE_USD": "10"}},
 	}
 	for _, tc := range cases {
-		t.Run(tc.account, func(t *testing.T) {
+		t.Run(tc.acct.ID, func(t *testing.T) {
 			a, _, _ := newAdapter(t, config.Cartridge{
 				Args: []string{"--sandbox", "danger-full-access", "--yolo"},
 				Env:  map[string]string{"KIMI_MODEL_THINKING_EFFORT": "configured", "SC_KILO_MIN_BALANCE_USD": "999"},
 			})
-			p, ok := providerByID(tc.account)
-			require.True(t, ok)
 			run := spec(t, tc.policy, map[string]string{"KIMI_MODEL_THINKING_EFFORT": "spec", "SC_KILO_MIN_BALANCE_USD": "999"})
-			inner, effort, err := a.delegate(p, Route{Model: "routed", Effort: "high", Account: tc.account}, &run)
+			inner, effort, err := a.delegate(tc.acct, Route{Model: "routed", Effort: "high", Account: tc.acct.ID}, &run)
 			require.NoError(t, err)
 			assert.Equal(t, "high", effort)
 			assert.Equal(t, "routed", run.Model)
@@ -346,10 +361,10 @@ func TestRoutedEffortAndPolicyArgs(t *testing.T) {
 			for key, value := range tc.wantEnv {
 				assert.Equal(t, value, run.Env[key])
 			}
-			switch tc.account {
-			case "codex":
+			switch tc.acct.Driver {
+			case DriverCodex:
 				assert.Equal(t, []string{"-c", "approval_policy=\"never\"", "--sandbox", "read-only"}, args[len(args)-4:])
-			case "kimi":
+			case DriverKimi:
 				assert.Equal(t, "high", run.Env["KIMI_MODEL_THINKING_EFFORT"], "the route overrides configured and spec effort")
 			}
 		})
@@ -357,18 +372,25 @@ func TestRoutedEffortAndPolicyArgs(t *testing.T) {
 }
 
 func TestRoutedEffortUnsupportedIsDropped(t *testing.T) {
-	for _, account := range []string{"agy", "codex", "kimi", "grok", "junie", "hermes", "kilo"} {
-		t.Run(account, func(t *testing.T) {
+	accounts := []Account{
+		{ID: "acct-agy", Driver: DriverAgy},
+		{ID: "acct-codex", Driver: DriverCodex},
+		{ID: "acct-kimi", Driver: DriverKimi},
+		{ID: "acct-grok", Driver: DriverGrok},
+		{ID: "acct-junie", Driver: DriverJunie},
+		{ID: "acct-hermes", Driver: DriverHermes},
+		{ID: "acct-kilo", Driver: DriverKilo},
+	}
+	for _, acct := range accounts {
+		t.Run(acct.ID, func(t *testing.T) {
 			for _, effort := range []string{"turbo", "max"} {
 				a, _, _ := newAdapter(t, config.Cartridge{})
-				p, ok := providerByID(account)
-				require.True(t, ok)
 				run := spec(t, cartridge.ToolReadWrite, nil)
-				inner, gotEffort, err := a.delegate(p, Route{Model: "routed", Effort: effort, Account: account}, &run)
+				inner, gotEffort, err := a.delegate(acct, Route{Model: "routed", Effort: effort, Account: acct.ID}, &run)
 				require.NoError(t, err, effort)
-				if account != "junie" && effort == "max" {
+				if acct.Driver != DriverJunie && effort == "max" {
 					assert.Equal(t, "max", gotEffort)
-					if account == "kilo" {
+					if acct.Driver == DriverKilo {
 						assert.Contains(t, strings.Join(delegatedArgs(t, inner, run), " "), "--variant max")
 					}
 					continue
@@ -386,34 +408,50 @@ func TestRoutedEffortUnsupportedIsDropped(t *testing.T) {
 	}
 }
 
-func TestCodexAnimusHomeOverridesEveryOtherEnv(t *testing.T) {
-	home := t.TempDir()
-	a, _, _ := newAdapter(t, config.Cartridge{Env: map[string]string{"DANDELION_CODEX_ANIMUS_HOME": "/configured/animus"}})
-	a.homeDir = func() (string, error) { return home, nil }
-	p, ok := providerByID("codex-animus")
-	require.True(t, ok)
-	original := map[string]string{"CODEX_HOME": "/personal", "KEEP": "yes"}
+func TestAccountHomeOverridesEnvAndExpandsTilde(t *testing.T) {
+	userHome := t.TempDir()
+	a, _, _ := newAdapter(t, config.Cartridge{})
+	a.homeDir = func() (string, error) { return userHome, nil }
+
+	// Codex with absolute home overrides any caller CODEX_HOME without mutating it.
+	codexAbs := Account{ID: "acct-b", Driver: DriverCodex, Home: "/configured/codex-b"}
+	original := map[string]string{"CODEX_HOME": "/other", "KEEP": "yes"}
 	run := spec(t, cartridge.ToolReadWrite, original)
-	inner, _, err := a.delegate(p, Route{Model: "routed", Effort: "high", Account: p.ID}, &run)
+	inner, _, err := a.delegate(codexAbs, Route{Model: "routed", Effort: "high", Account: codexAbs.ID}, &run)
 	require.NoError(t, err)
-	assert.Equal(t, "/configured/animus", run.Env["CODEX_HOME"])
+	assert.Equal(t, "/configured/codex-b", run.Env["CODEX_HOME"])
 	assert.Equal(t, "yes", run.Env["KEEP"])
-	assert.Equal(t, "/personal", original["CODEX_HOME"], "the caller's map is not mutated")
+	assert.Equal(t, "/other", original["CODEX_HOME"], "the caller's map is not mutated")
 	assert.Contains(t, strings.Join(delegatedArgs(t, inner, run), " "), "model_reasoning_effort=high")
 
-	a, _, _ = newAdapter(t, config.Cartridge{Env: map[string]string{"DANDELION_CODEX_ANIMUS_HOME": ""}})
-	a.homeDir = func() (string, error) { return home, nil }
-	run = spec(t, cartridge.ToolReadWrite, map[string]string{"CODEX_HOME": "/personal"})
-	_, _, err = a.delegate(p, Route{Model: "routed", Account: p.ID}, &run)
+	// Codex with ~/ home expands against homeDir.
+	codexTilde := Account{ID: "acct-b-tilde", Driver: DriverCodex, Home: "~/.codex-b"}
+	run = spec(t, cartridge.ToolReadWrite, map[string]string{"CODEX_HOME": "/other"})
+	_, _, err = a.delegate(codexTilde, Route{Model: "routed", Account: codexTilde.ID}, &run)
 	require.NoError(t, err)
-	assert.Equal(t, home+"/.codex-animus", run.Env["CODEX_HOME"])
+	assert.Equal(t, filepath.Join(userHome, ".codex-b"), run.Env["CODEX_HOME"])
 
-	personal, ok := providerByID("codex")
-	require.True(t, ok)
-	run = spec(t, cartridge.ToolReadWrite, map[string]string{"CODEX_HOME": "/personal"})
-	_, _, err = a.delegate(personal, Route{Model: "routed", Account: personal.ID}, &run)
+	// Codex without home leaves CODEX_HOME untouched.
+	codexDefault := Account{ID: "acct-codex-default", Driver: DriverCodex}
+	run = spec(t, cartridge.ToolReadWrite, map[string]string{"KEEP": "yes"})
+	_, _, err = a.delegate(codexDefault, Route{Model: "routed", Account: codexDefault.ID}, &run)
 	require.NoError(t, err)
-	assert.Equal(t, "/personal", run.Env["CODEX_HOME"])
+	_, hasCodexHome := run.Env["CODEX_HOME"]
+	assert.False(t, hasCodexHome)
+
+	// Claude with ~/ home sets CLAUDE_CONFIG_DIR expanded against homeDir.
+	claudeTilde := Account{ID: "acct-a-tilde", Driver: DriverClaude, Home: "~/.claude-alt"}
+	run = spec(t, cartridge.ToolReadOnly, nil)
+	_, _, err = a.delegate(claudeTilde, Route{Model: "routed", Account: claudeTilde.ID}, &run)
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(userHome, ".claude-alt"), run.Env["CLAUDE_CONFIG_DIR"])
+
+	// When the user's home directory cannot be resolved, ~/ expansion returns a clear error.
+	a.homeDir = func() (string, error) { return "", os.ErrNotExist }
+	run = spec(t, cartridge.ToolReadOnly, nil)
+	_, _, err = a.delegate(claudeTilde, Route{Model: "routed", Account: claudeTilde.ID}, &run)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `resolving home for dandelion account "acct-a-tilde"`)
 }
 
 func TestProviderPolicyAvailabilityAndFinalRejectionAgree(t *testing.T) {
@@ -424,21 +462,34 @@ func TestProviderPolicyAvailabilityAndFinalRejectionAgree(t *testing.T) {
 			shims[capabilities.binary] = testutil.FakeBin(t, capabilities.binary, "exit 0")
 		}
 	}
+	accounts := []Account{
+		{ID: "acct-claude-v", Driver: DriverClaude, Vision: true},
+		{ID: "acct-claude-nv", Driver: DriverClaude},
+		{ID: "acct-cursor", Driver: DriverCursor},
+		{ID: "acct-agy", Driver: DriverAgy},
+		{ID: "acct-codex", Driver: DriverCodex},
+		{ID: "acct-kimi", Driver: DriverKimi},
+		{ID: "acct-grok", Driver: DriverGrok},
+		{ID: "acct-junie", Driver: DriverJunie},
+		{ID: "acct-hermes", Driver: DriverHermes},
+		{ID: "acct-kilo", Driver: DriverKilo},
+	}
 	a, _, _ := newAdapter(t, config.Cartridge{})
-	for _, p := range Providers {
+	seedAccounts(a, accounts...)
+	for _, acct := range accounts {
 		for _, policy := range cartridge.ToolPolicies() {
-			allowed := a.allowed(policy)
-			inAllowed := slices.Contains(allowed, p.ID)
-			assert.Equal(t, p.allows(policy), inAllowed, "%s %s", p.ID, policy)
-			assert.Equal(t, inAllowed, a.routeUsable(p, []string{p.ID}, policy), "%s %s final rejection", p.ID, policy)
+			allowed := a.allowed(accounts, policy)
+			inAllowed := slices.Contains(allowed, acct.ID)
+			assert.Equal(t, accountServes(builtinDrivers, acct, policy), inAllowed, "%s %s", acct.ID, policy)
+			assert.Equal(t, inAllowed, a.routeUsable(acct, []string{acct.ID}, policy), "%s %s final rejection", acct.ID, policy)
 		}
 	}
 
-	grokProvider, ok := providerByID("grok")
+	grokAcct, ok := accountByID(accounts, "acct-grok")
 	require.True(t, ok)
-	allowed := a.allowed(cartridge.ToolReadExec)
-	require.Contains(t, allowed, "grok")
+	allowed := a.allowed(accounts, cartridge.ToolReadExec)
+	require.Contains(t, allowed, "acct-grok")
 	require.NoError(t, os.Remove(shims[grok.Name].Path))
-	assert.False(t, a.routeUsable(grokProvider, allowed, cartridge.ToolReadExec),
+	assert.False(t, a.routeUsable(grokAcct, allowed, cartridge.ToolReadExec),
 		"a cached route is rejected after the real driver binary disappears")
 }

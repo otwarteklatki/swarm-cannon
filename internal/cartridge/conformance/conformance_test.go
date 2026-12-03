@@ -50,8 +50,8 @@ func TestConformanceDefaultModelsCoverDirectCartridges(t *testing.T) {
 	for _, name := range config.KnownCartridges {
 		assert.NotEmpty(t, conformanceDefaultModels[name], name)
 	}
-	assert.NotContains(t, conformanceDefaultModels, "codex-animus")
-	assert.False(t, cartridge.Default.Has("codex-animus"))
+	assert.NotContains(t, conformanceDefaultModels, "nosuchcli")
+	assert.False(t, cartridge.Default.Has("nosuchcli"))
 }
 
 // conformanceFastOptions are Options that make a mock run finish in well

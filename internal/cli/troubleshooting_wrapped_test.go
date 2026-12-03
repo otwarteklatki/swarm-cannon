@@ -271,7 +271,6 @@ var tsWrappedExempt = map[string]string{
 	"…: invalid SC_KILO_MIN_BALANCE_USD":                                                     tsWrapConfig,
 	"malformed final JSON result: …":                                                         tsWrapToolOutput,
 	"missing final JSON result":                                                              tsWrapToolOutput,
-	"resolving codex-animus CODEX_HOME: …":                                                   tsWrapStep,
 	"cartridge: cannot register an empty name":                                               tsWrapInvariant,
 	"cartridge: cannot register … with a nil factory":                                        tsWrapInvariant,
 	"cartridge: run spec has an empty prompt":                                                tsWrapInvariant,

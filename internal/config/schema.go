@@ -149,9 +149,7 @@ const (
 	MaxPromptFileSize = 64 * 1024
 )
 
-// KnownCartridges lists every directly configurable cartridge. codex-animus
-// is deliberately absent: it is a dandelion account driven through codex, not
-// a separate cartridge registration.
+// KnownCartridges lists every directly configurable cartridge.
 var KnownCartridges = []string{"claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo"}
 
 // DandelionModes are the values [cartridges.dandelion] model may take

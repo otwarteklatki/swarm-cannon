@@ -126,11 +126,11 @@ func TestLaunchLogParserAcceptsOnlyDirectSelectedRunRecords(t *testing.T) {
 	require.Equal(t, 3, fired.attempt)
 	require.Equal(t, "dandelion", fired.cartridge)
 
-	route := parseLaunchLogLine(launchLogTestRoute(t, launchLogTestRun, "eng-1", "claude-work", "claude-fable-5-1", "max", true,
+	route := parseLaunchLogLine(launchLogTestRoute(t, launchLogTestRun, "eng-1", "acct-b", "claude-fable-5-1", "max", true,
 		launchLogTestStart.Add(time.Second)), launchLogTestRun)
 	require.Equal(t, launchLogEventRouted, route.kind)
 	require.Equal(t, "eng-1", route.agent)
-	require.Equal(t, "claude-work", route.route.account)
+	require.Equal(t, "acct-b", route.route.account)
 	require.Equal(t, "claude-fable-5-1", route.route.model)
 	require.Equal(t, "max", route.route.effort)
 	require.Equal(t, launchLogTestStart.Add(time.Second), route.route.at)
@@ -195,7 +195,7 @@ func TestLaunchLogHistorySelectsLatestSessionInLogOrder(t *testing.T) {
 	history.apply(launchLogTestParseFired(t, "eng-1", 1))
 	history.apply(launchLogTestParseRoute(t, "eng-1", "claude-fable-5-1", 1))
 	first := launchLogTestParseRoute(t, "eng-1", "claude-opus-5-5", 2)
-	first.route.account = "claude-work"
+	first.route.account = "acct-b"
 	first.route.at = launchLogTestStart.Add(-time.Hour)
 	history.apply(first)
 
@@ -204,7 +204,7 @@ func TestLaunchLogHistorySelectsLatestSessionInLogOrder(t *testing.T) {
 	require.False(t, attempt.ambiguous)
 	require.Len(t, attempt.routes, 2)
 	require.Equal(t, "claude-opus-5-5", attempt.routes[1].model)
-	require.Equal(t, "claude-work", attempt.routes[1].account)
+	require.Equal(t, "acct-b", attempt.routes[1].account)
 	require.Equal(t, 2, attempt.routes[1].ordinal)
 	require.Equal(t, launchLogTestStart.Add(-time.Hour), attempt.routes[1].at,
 		"record order, not a timestamp comparison, selects the latest session")
@@ -328,11 +328,11 @@ func TestObserverAgentRouteProjectionStatusesAndStaleClearing(t *testing.T) {
 	require.NotNil(t, routed.RoutedAt)
 
 	secondSession := launchLogTestParseRoute(t, "eng-1", "claude-opus-5-5", 2)
-	secondSession.route.account = "claude-work"
+	secondSession.route.account = "acct-b"
 	o.launchLog.apply(secondSession)
 	latest := o.projectAgent(view, launchLogTestStart, true)
 	require.Equal(t, "claude-opus-5-5", latest.RoutedModel)
-	require.Equal(t, "claude-work", latest.RoutedAccount)
+	require.Equal(t, "acct-b", latest.RoutedAccount)
 	require.Equal(t, 2, latest.RouteOrdinal)
 	require.Equal(t, secondSession.route.at, *latest.RoutedAt)
 
@@ -740,7 +740,7 @@ func TestObserverLaunchLogBacklogLiveRetriesAndStaleModelClearing(t *testing.T) 
 	launchLogTestAppend(t, launchPath,
 		launchLogTestRunStarted(t, run.ID, false, run.StartedAt),
 		launchLogTestFired(t, run.ID, string(agent.ID), 1, "dandelion", run.StartedAt),
-		launchLogTestRoute(t, run.ID, string(agent.ID), "claude-work", "claude-fable-5-1", "max", false, run.StartedAt.Add(time.Second)),
+		launchLogTestRoute(t, run.ID, string(agent.ID), "acct-b", "claude-fable-5-1", "max", false, run.StartedAt.Add(time.Second)),
 	)
 	o := NewObserver(Options{Run: run, RunDir: dir, RefreshInterval: observerTestPoll, FollowPoll: observerTestPoll, LaunchLogInterval: observerTestPoll})
 	var alive atomic.Bool
@@ -754,7 +754,7 @@ func TestObserverLaunchLogBacklogLiveRetriesAndStaleModelClearing(t *testing.T) 
 	})
 	first := launchLogTestFindAgent(t, o.Snapshot(), agent.ID)
 	require.Equal(t, "claude-fable-5-1", first.RoutedModel)
-	require.Equal(t, "claude-work", first.RoutedAccount)
+	require.Equal(t, "acct-b", first.RoutedAccount)
 	require.Equal(t, "high", first.Model)
 	require.Equal(t, first.Attempt, first.RouteAttempt)
 

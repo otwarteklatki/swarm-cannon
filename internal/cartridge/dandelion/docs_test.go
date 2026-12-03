@@ -9,11 +9,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // TestDocs_SectionMatchesCode fails when the Dandelion section of
-// docs/cartridges.md drifts from the code: every provider id and how it is
-// launched, the router flags, the efforts passed on and the timings.
+// docs/cartridges.md drifts from the code: the accounts --json contract
+// fields, every driver row in builtinDrivers (its exact policies and home
+// variable), the router flags, the efforts passed on and the timings.
 func TestDocs_SectionMatchesCode(t *testing.T) {
 	t.Parallel()
 	p, err := filepath.Abs(filepath.Join("..", "..", "..", "docs", "cartridges.md"))
@@ -31,13 +34,44 @@ func TestDocs_SectionMatchesCode(t *testing.T) {
 		t.Helper()
 		assert.True(t, strings.Contains(section, needle), "%s %q is not mentioned in the Dandelion section of docs/cartridges.md", what, needle)
 	}
-	for _, pr := range Providers {
-		mentions("provider", "`"+pr.ID+"`")
-		if pr.ConfigDirEnv != "" {
-			mentions("config dir variable", "`"+pr.ConfigDirEnv+"`")
-			mentions("config dir fallback", "`~/"+pr.ConfigDirFallback+"`")
+	mentions("accounts command", accountsSubcommand+" "+flagJSON)
+	for _, field := range []string{"id", "driver", "home", "vision", "accounts"} {
+		mentions("contract field", "`"+field+"`")
+	}
+
+	driverRows := map[string][]string{}
+	for _, line := range strings.Split(section, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmed, "| `") {
+			continue
+		}
+		cells := strings.Split(strings.Trim(trimmed, "|"), "|")
+		if len(cells) != 4 {
+			continue
+		}
+		key := strings.Trim(strings.TrimSpace(cells[0]), "`")
+		if _, ok := builtinDrivers[Driver(key)]; ok {
+			for i := range cells {
+				cells[i] = strings.TrimSpace(cells[i])
+			}
+			driverRows[key] = cells
 		}
 	}
+	for driver, caps := range builtinDrivers {
+		row, ok := driverRows[string(driver)]
+		require.True(t, ok, "driver %q has no row in the Dandelion driver table of docs/cartridges.md", driver)
+		for _, policy := range cartridge.ToolPolicies() {
+			_, supported := caps.policies[policy]
+			assert.Equal(t, supported, strings.Contains(row[1], "`"+string(policy)+"`"),
+				"driver %q row policy %q disagrees with builtinDrivers", driver, policy)
+		}
+		if caps.homeEnv != "" {
+			assert.Contains(t, row[2], "`"+caps.homeEnv+"`", "driver %q home variable missing from row", driver)
+		} else {
+			assert.Equal(t, "–", row[2], "driver %q has no home variable", driver)
+		}
+	}
+
 	for _, e := range Efforts {
 		mentions("effort", "`"+e+"`")
 	}

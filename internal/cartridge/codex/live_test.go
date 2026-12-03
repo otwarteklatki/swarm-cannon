@@ -2,7 +2,9 @@ package codex_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -195,28 +197,26 @@ func TestLiveTimeoutAndKill(t *testing.T) {
 	}
 }
 
-func TestLiveDandelionAnimus(t *testing.T) {
+func TestLiveDandelionCodexHome(t *testing.T) {
 	requireLive(t)
-	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Fatal("could not resolve the account parent directory")
+	accountHome := os.Getenv("SC_CODEX_LIVE_HOME")
+	if accountHome == "" {
+		t.Skip("set SC_CODEX_LIVE_HOME to test an isolated Codex account home through Dandelion")
 	}
-	animusHome := filepath.Join(home, ".codex-animus")
-	t.Setenv("CODEX_HOME", filepath.Join(t.TempDir(), "nonexistent-personal-home"))
-	t.Setenv("DANDELION_CODEX_ANIMUS_HOME", animusHome)
+	t.Setenv("CODEX_HOME", filepath.Join(t.TempDir(), "nonexistent-default-home"))
 
-	isolated := liveAdapter(t, "dandelion", config.Cartridge{Env: map[string]string{"CODEX_HOME": animusHome}})
+	isolated := liveAdapter(t, "dandelion", config.Cartridge{Env: map[string]string{"CODEX_HOME": accountHome}})
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	status, detectErr := isolated.Detect(ctx)
 	cancel()
 	if detectErr != nil {
 		if blockedLive(detectErr) {
-			t.Skipf("Animus account unavailable (%s)", cartridge.KindOf(detectErr))
+			t.Skipf("isolated Codex account unavailable (%s)", cartridge.KindOf(detectErr))
 		}
-		failLive(t, "Animus detect", detectErr)
+		failLive(t, "isolated Codex detect", detectErr)
 	}
 	if !status.Ready() {
-		t.Skip("Animus account has no usable login")
+		t.Skip("isolated Codex account has no usable login")
 	}
 
 	directSpec := liveSpec(t, "Reply with exactly "+liveToken+" and nothing else. Do not use tools.", cartridge.ToolReadWrite)
@@ -224,15 +224,24 @@ func TestLiveDandelionAnimus(t *testing.T) {
 	direct, _, err := collectLive(isolated, directSpec)
 	if err != nil {
 		if blockedLive(err) {
-			t.Skipf("isolated Animus smoke blocked (%s)", cartridge.KindOf(err))
+			t.Skipf("isolated Codex smoke blocked (%s)", cartridge.KindOf(err))
 		}
-		failLive(t, "isolated Animus smoke", err)
+		failLive(t, "isolated Codex smoke", err)
 	}
 	if !strings.Contains(direct.Output, liveToken) {
-		t.Fatal("isolated Animus smoke returned the wrong token")
+		t.Fatal("isolated Codex smoke returned the wrong token")
 	}
 
-	testutil.FakeBin(t, "dandelion", `printf '%s\n' 'gpt-6.1-sol high codex-animus'`)
+	accountsJSON, err := json.Marshal([]map[string]any{{"id": "codex-alt", "driver": "codex", "home": accountHome}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := liveModel
+	if override := os.Getenv("SC_CODEX_LIVE_MODEL"); override != "" {
+		model = override
+	}
+	testutil.FakeBin(t, "dandelion", fmt.Sprintf(`if [ "$1" = "accounts" ]; then printf '%%s\n' '%s'; exit 0; fi
+printf '%%s\n' '%s high codex-alt'`, strings.ReplaceAll(string(accountsJSON), "'", `'\''`), model))
 	router, err := dandelion.New(dandelion.Name, config.Cartridge{Model: "standard"})
 	if err != nil {
 		t.Fatal("could not construct Dandelion adapter")
@@ -240,11 +249,11 @@ func TestLiveDandelionAnimus(t *testing.T) {
 	delegated, _, err := collectLive(router, liveSpec(t, "Reply with exactly "+liveToken+" and nothing else. Do not use tools.", cartridge.ToolReadWrite))
 	if err != nil {
 		if blockedLive(err) {
-			t.Skipf("delegated Animus smoke blocked (%s)", cartridge.KindOf(err))
+			t.Skipf("delegated Codex smoke blocked (%s)", cartridge.KindOf(err))
 		}
-		failLive(t, "delegated Animus smoke", err)
+		failLive(t, "delegated Codex smoke", err)
 	}
 	if !strings.Contains(delegated.Output, liveToken) {
-		t.Fatal("delegated Animus smoke returned the wrong token")
+		t.Fatal("delegated Codex smoke returned the wrong token")
 	}
 }
