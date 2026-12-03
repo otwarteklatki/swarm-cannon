@@ -1,12 +1,14 @@
 package dandelion
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"slop-cannon/internal/cartridge"
 )
 
 // Driver says which of sc's adapters can launch a dandelion account.
@@ -32,107 +34,134 @@ const (
 	DriverKilo   Driver = "kilo"
 )
 
-// Provider is one dandelion provider id and how sc drives it. The table
-// mirrors dandelion's src/app/launch.ts (TARGETS, ACCOUNT_HOMES) and
-// src/probes/index.ts (rawProbes); the copies under testdata/dandelion pin
-// the version it was checked against.
-type Provider struct {
-	// ID is the provider id: the account token a route line ends with and
-	// a DANDELION_DISABLE entry.
-	ID string
-	// Driver is the adapter that launches it, DriverNone when sc has none.
-	Driver Driver
-	// ConfigDirEnv and ConfigDirFallback give a Claude account other than
-	// the default one its CLAUDE_CONFIG_DIR, exactly as launch.ts does: the
-	// value of ConfigDirEnv when set and non-empty, else
-	// $HOME/ConfigDirFallback. Both are empty for the default home.
-	ConfigDirEnv, ConfigDirFallback string
-	// Vision is true for an account whose models are known to read images:
-	// the Claude Code accounts that run Anthropic's own models. A browse
-	// firing is judged from screenshots, so it is routed only to these.
-	// claude-deepseek and claude-ollama are Claude Code too, but in front of
-	// other model families that are not known to read images, so they stay
-	// false and never serve browse. An account added to the table serves
-	// browse only once somebody sets this.
-	Vision bool
+// Account is one dandelion account reported by `<command> accounts --json`.
+// Unknown JSON fields are ignored.
+type Account struct {
+	// ID is the account id: the account token a route line ends with and a
+	// DANDELION_DISABLE entry. Required, non-empty and unique.
+	ID string `json:"id"`
+	// Driver names the delegated CLI adapter (claude, cursor, agy, codex,
+	// kimi, grok, junie, hermes or kilo). An account whose driver is not in
+	// builtinDrivers is never routed and is always put in DANDELION_DISABLE.
+	Driver Driver `json:"driver"`
+	// Home is the account's optional config home: absolute or `~/`-prefixed
+	// (expanded against the user's home directory). Applied as
+	// CLAUDE_CONFIG_DIR for claude and CODEX_HOME for codex; empty leaves the
+	// CLI on its default home.
+	Home string `json:"home,omitempty"`
+	// Vision reports whether the account's models read images and may serve
+	// browse. Defaults to false so an account serves browse only once marked.
+	Vision bool `json:"vision,omitempty"`
 }
 
-// Providers is every dandelion provider id in dandelion's own order, and
-// the one place sc classifies them. claude-deepseek and claude-ollama are
-// Claude Code with another config dir (their settings.json points the CLI
-// at OpenRouter and Ollama Cloud), so launch.ts launches them exactly like
-// claude-work and so does sc. Kilo's delegated firings additionally check its
-// balance immediately before launch. Vision marks the three accounts that
-// run Anthropic models, which are the only ones a browse firing may use.
-var Providers = []Provider{
-	{ID: "claude", Driver: DriverClaude, Vision: true},
-	{ID: "claude-work", Driver: DriverClaude, Vision: true, ConfigDirEnv: "DANDELION_CLAUDE_WORK_CONFIG_DIR", ConfigDirFallback: ".claude-work"},
-	{ID: "claude-animus", Driver: DriverClaude, Vision: true, ConfigDirEnv: "DANDELION_CLAUDE_ANIMUS_CONFIG_DIR", ConfigDirFallback: ".claude-animus"},
-	{ID: "claude-deepseek", Driver: DriverClaude, ConfigDirEnv: "DANDELION_CLAUDE_DEEPSEEK_CONFIG_DIR", ConfigDirFallback: ".claude-deepseek"},
-	{ID: "claude-ollama", Driver: DriverClaude, ConfigDirEnv: "DANDELION_CLAUDE_OLLAMA_CONFIG_DIR", ConfigDirFallback: ".claude-ollama"},
-	{ID: "agy", Driver: DriverAgy},
-	{ID: "kimi", Driver: DriverKimi},
-	{ID: "grok", Driver: DriverGrok},
-	{ID: "codex", Driver: DriverCodex},
-	{ID: "codex-animus", Driver: DriverCodex},
-	{ID: "cursor", Driver: DriverCursor},
-	{ID: "junie", Driver: DriverJunie},
-	{ID: "hermes", Driver: DriverHermes},
-	{ID: "kilo", Driver: DriverKilo},
-}
+// parseAccounts decodes stdout of `<command> accounts --json`. Stdout must be
+// either a JSON array of account objects or an object whose `accounts` field
+// is that array. Unknown fields are ignored.
+func parseAccounts(raw string) ([]Account, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil, errors.New("dandelion accounts --json did not print a JSON account list")
+	}
+	dec := json.NewDecoder(strings.NewReader(trimmed))
+	var top json.RawMessage
+	if err := dec.Decode(&top); err != nil {
+		return nil, fmt.Errorf("dandelion accounts --json did not print a JSON account list: %w", err)
+	}
+	var trailing any
+	if err := dec.Decode(&trailing); !errors.Is(err, io.EOF) {
+		return nil, errors.New("dandelion accounts --json did not print a JSON account list: trailing output")
+	}
+	top = bytes.TrimSpace(top)
+	if len(top) == 0 {
+		return nil, errors.New("dandelion accounts --json did not print a JSON account list")
+	}
 
-// providerByID returns the table entry for id.
-func providerByID(id string) (Provider, bool) {
-	for _, p := range Providers {
-		if p.ID == id {
-			return p, true
+	var listRaw json.RawMessage
+	switch top[0] {
+	case '[':
+		listRaw = top
+	case '{':
+		var env struct {
+			Accounts *json.RawMessage `json:"accounts"`
 		}
+		if err := json.Unmarshal(top, &env); err != nil || env.Accounts == nil {
+			return nil, errors.New("dandelion accounts --json did not print a JSON account list")
+		}
+		listRaw = bytes.TrimSpace(*env.Accounts)
+		if len(listRaw) == 0 || listRaw[0] != '[' {
+			return nil, errors.New("dandelion accounts --json did not print a JSON account list")
+		}
+	default:
+		return nil, errors.New("dandelion accounts --json did not print a JSON account list")
 	}
-	return Provider{}, false
+
+	var items []json.RawMessage
+	if err := json.Unmarshal(listRaw, &items); err != nil {
+		return nil, fmt.Errorf("dandelion accounts --json did not print a JSON account list: %w", err)
+	}
+	if len(items) == 0 {
+		return nil, errors.New("dandelion accounts --json returned an empty account list")
+	}
+	out := make([]Account, 0, len(items))
+	seen := make(map[string]bool, len(items))
+	for i, item := range items {
+		item = bytes.TrimSpace(item)
+		if len(item) == 0 || item[0] != '{' {
+			return nil, fmt.Errorf("dandelion accounts --json did not print a JSON account list: entry %d is not an object", i)
+		}
+		var acct Account
+		if err := json.Unmarshal(item, &acct); err != nil {
+			return nil, fmt.Errorf("dandelion accounts --json did not print a JSON account list: entry %d: %w", i, err)
+		}
+		if strings.TrimSpace(acct.ID) == "" {
+			return nil, fmt.Errorf("dandelion accounts --json has an account with an empty id (entry %d)", i)
+		}
+		if seen[acct.ID] {
+			return nil, fmt.Errorf("dandelion accounts --json lists duplicate account id %q", acct.ID)
+		}
+		seen[acct.ID] = true
+		out = append(out, acct)
+	}
+	return out, nil
 }
 
-// allows reports whether p may serve policy: its registered driver declares
-// native enforcement for it (or needs no restriction for read_write), and
-// for browse the account is one whose models read images. Binary
-// availability is checked separately when the allowed route set is built.
-func (p Provider) allows(policy cartridge.ToolPolicy) bool {
-	return providerServes(builtinDrivers, p, policy)
+// validAccountHome reports whether home is empty, an absolute path, or
+// prefixed with `~/`.
+func validAccountHome(home string) bool {
+	if home == "" {
+		return true
+	}
+	return filepath.IsAbs(home) || strings.HasPrefix(home, "~/")
 }
 
-// configDir returns the CLAUDE_CONFIG_DIR the account launches with, or ""
-// for the default home. lookup reads a variable; home is the user's home
-// directory.
-func (p Provider) configDir(lookup func(string) (string, bool), home func() (string, error)) (string, error) {
-	if p.ConfigDirEnv == "" {
-		return "", nil
+// expandHome returns home as an absolute path, expanding a `~/` prefix
+// against homeDir. Callers must check validAccountHome first.
+func expandHome(id, home string, homeDir func() (string, error)) (string, error) {
+	if home == "" || filepath.IsAbs(home) {
+		return home, nil
 	}
-	if v, ok := lookup(p.ConfigDirEnv); ok && v != "" {
-		return v, nil
-	}
-	h, err := home()
+	base, err := homeDir()
 	if err != nil {
-		return "", fmt.Errorf("resolving the %s config dir: %w", p.ID, err)
+		return "", fmt.Errorf("resolving home for dandelion account %q: %w", id, err)
 	}
-	return filepath.Join(h, p.ConfigDirFallback), nil
+	return filepath.Join(base, strings.TrimPrefix(home, "~/")), nil
 }
 
-// Allowed returns the provider ids a firing under policy may be routed to,
-// in table order. cursorInstalled leaves cursor out when cursor-agent is
-// not on PATH, so the router never names an account sc cannot start.
-func Allowed(policy cartridge.ToolPolicy, cursorInstalled bool) []string {
-	return allowedProviders(Providers, builtinDrivers, policy, func(driver Driver) bool {
-		if driver == DriverCursor {
-			return cursorInstalled
+// accountByID returns the account entry for id.
+func accountByID(accounts []Account, id string) (Account, bool) {
+	for _, acct := range accounts {
+		if acct.ID == id {
+			return acct, true
 		}
-		return driverAvailable(builtinDrivers, driver)
-	})
+	}
+	return Account{}, false
 }
 
 // Disabled returns the DANDELION_DISABLE value that leaves the router only
-// the allowed ids: every other provider in the table, plus whatever the
-// user already disabled (extra), deduplicated in table order with the
-// user's own unknown ids last.
-func Disabled(allowed []string, extra string) string {
+// the allowed ids: every other account in accounts, plus whatever the user
+// already disabled (extra), deduplicated in accounts order with the user's
+// own unknown ids last.
+func Disabled(accounts []Account, allowed []string, extra string) string {
 	var out []string
 	seen := map[string]bool{}
 	add := func(id string) {
@@ -145,9 +174,9 @@ func Disabled(allowed []string, extra string) string {
 	for _, id := range strings.Split(extra, ",") {
 		user[strings.TrimSpace(id)] = true
 	}
-	for _, p := range Providers {
-		if !slices.Contains(allowed, p.ID) || user[p.ID] {
-			add(p.ID)
+	for _, acct := range accounts {
+		if !slices.Contains(allowed, acct.ID) || user[acct.ID] {
+			add(acct.ID)
 		}
 	}
 	for _, id := range strings.Split(extra, ",") {

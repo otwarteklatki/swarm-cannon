@@ -3,7 +3,6 @@ package codex
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -14,22 +13,18 @@ import (
 )
 
 const (
-	// Name is the personal Codex registry name and default executable.
+	// Name is the Codex registry name and default executable.
 	Name = "codex"
-	// AnimusName reuses this adapter with an isolated CODEX_HOME.
-	AnimusName = "codex-animus"
 
-	animusHomeEnv = "DANDELION_CODEX_ANIMUS_HOME"
-	probeTimeout  = 15 * time.Second
-	gracePeriod   = 5 * time.Second
+	probeTimeout = 15 * time.Second
+	gracePeriod  = 5 * time.Second
 )
 
 // Adapter drives codex exec. Build it through New; the zero value is not
 // usable.
 type Adapter struct {
-	name    string
-	cfg     config.Cartridge
-	homeDir func() (string, error)
+	name string
+	cfg  config.Cartridge
 }
 
 var (
@@ -41,20 +36,20 @@ func init() {
 	cartridge.MustRegister(Name, New)
 }
 
-// New builds a Codex adapter. An empty name selects Name; AnimusName selects
-// the same CLI and parser with the Animus account home. Other names, including
-// Dandelion's delegate name, preserve explicitly supplied account homes.
+// New builds a Codex adapter. An empty name selects Name. Explicit account
+// homes supplied through cfg.Env or RunSpec.Env (such as Dandelion's
+// per-account CODEX_HOME) are preserved.
 func New(name string, cfg config.Cartridge) (cartridge.Cartridge, error) {
 	if strings.TrimSpace(name) == "" {
 		name = Name
 	}
-	return &Adapter{name: name, cfg: cfg, homeDir: os.UserHomeDir}, nil
+	return &Adapter{name: name, cfg: cfg}, nil
 }
 
 // Name implements cartridge.Cartridge.
 func (a *Adapter) Name() string { return a.name }
 
-// Binary returns the configured command, else "codex" for both account names.
+// Binary returns the configured command, else "codex".
 func (a *Adapter) Binary() string { return a.cfg.Binary(Name) }
 
 // Detect resolves the CLI, reads its version, and runs "codex login status".
@@ -70,10 +65,7 @@ func (a *Adapter) Detect(ctx context.Context) (cartridge.Status, error) {
 	}
 	st.Installed, st.Path = true, path
 
-	env, err := a.childEnv(nil)
-	if err != nil {
-		return st, cartridge.NewError(cartridge.KindCrash, a.name, "could not configure Codex", err)
-	}
+	env := a.childEnv(nil)
 	probe := func(args ...string) proc.Spec {
 		return proc.Spec{
 			Command: bin, Args: args, Env: env,
@@ -137,10 +129,7 @@ func (a *Adapter) Run(ctx context.Context, spec cartridge.RunSpec) (cartridge.Se
 	if _, err := a.ToolPolicyEnforcement(spec.ToolPolicy); err != nil {
 		return nil, err
 	}
-	env, err := a.childEnv(spec.Env)
-	if err != nil {
-		return nil, cartridge.NewError(cartridge.KindCrash, a.name, "could not configure Codex", err)
-	}
+	env := a.childEnv(spec.Env)
 	ps := spec.ProcSpec(a.Binary(), a.Args(spec)...)
 	ps.Env = env
 	ps.InheritEnv = InheritEnv(spec.EnvAllowlist())

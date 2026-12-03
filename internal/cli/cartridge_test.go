@@ -63,7 +63,7 @@ func TestCartridgeDirectProviderRegistration(t *testing.T) {
 		require.NoError(t, err, name)
 		require.Contains(t, out, `added cartridge "`+name+`"`, name)
 	}
-	require.False(t, cartridge.Default.Has("codex-animus"))
+	require.False(t, cartridge.Default.Has("nosuchcli"))
 	file, exists := cartridgeFile(t)
 	require.True(t, exists)
 	for _, name := range []string{"agy", "codex", "kimi", "grok", "junie", "hermes", "kilo"} {
@@ -120,8 +120,8 @@ func TestCartridgeRejectsUnsupportedNames(t *testing.T) {
 		args []string
 		name string
 	}{
-		{[]string{"--add", "codex-animus"}, "codex-animus"},
-		{[]string{"--add", "animus"}, "animus"},
+		{[]string{"--add", "nosuchcli"}, "nosuchcli"},
+		{[]string{"--add", "other-cli"}, "other-cli"},
 		{[]string{"--use", "kilo-unsupported"}, "kilo-unsupported"},
 	}
 	for _, tc := range cases {
@@ -137,10 +137,10 @@ func TestCartridgeRejectsUnsupportedNames(t *testing.T) {
 func TestCartridgeUnsupportedNameExitCode(t *testing.T) {
 	cartridgeTestEnv(t)
 	var stdout, stderr bytes.Buffer
-	code := ExecuteContext(context.Background(), []string{"cartridge", "--add", "codex-animus"}, &stdout, &stderr)
+	code := ExecuteContext(context.Background(), []string{"cartridge", "--add", "nosuchcli"}, &stdout, &stderr)
 	require.Equal(t, 1, code)
 	require.Empty(t, stdout.String())
-	require.Equal(t, "sc: cartridge \"codex-animus\" is not supported yet (only \"claude\", \"cursor\", \"dandelion\", \"agy\", \"codex\", \"kimi\", \"grok\", \"junie\", \"hermes\", \"kilo\" for now)\n", stderr.String())
+	require.Equal(t, "sc: cartridge \"nosuchcli\" is not supported yet (only \"claude\", \"cursor\", \"dandelion\", \"agy\", \"codex\", \"kimi\", \"grok\", \"junie\", \"hermes\", \"kilo\" for now)\n", stderr.String())
 }
 
 func TestCartridgeAddWithoutModelAndReAdd(t *testing.T) {

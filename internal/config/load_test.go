@@ -424,8 +424,8 @@ func TestLoadApplyFlags(t *testing.T) {
 
 	low := 2
 	assert.ErrorIs(t, eff.Apply(Overrides{Ammo: &low}), ErrAmmoTooLow)
-	animus := "codex-animus"
-	assert.EqualError(t, eff.Apply(Overrides{Cartridge: &animus}), `cartridge "codex-animus" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`)
+	unknown := "nosuchcli"
+	assert.EqualError(t, eff.Apply(Overrides{Cartridge: &unknown}), `cartridge "nosuchcli" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`)
 
 	fresh, err := load(filepath.Join(t.TempDir(), "none.toml"), "")
 	require.NoError(t, err)
@@ -594,12 +594,12 @@ func TestLoadValidation(t *testing.T) {
 	}{
 		{"ammo too low global", "ammo = 2\n", "", KeyAmmo, ErrAmmoTooLow.Error()},
 		{"ammo too low repo", "ammo = 10\n", "ammo = 1\n", KeyAmmo, ErrAmmoTooLow.Error()},
-		{"unknown cartridge name", "[cartridges.codex-animus]\n", "", "cartridges.codex-animus", `cartridge "codex-animus" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`},
+		{"unknown cartridge name", "[cartridges.nosuchcli]\n", "", "cartridges.nosuchcli", `cartridge "nosuchcli" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`},
 		{"bad dandelion mode", "[cartridges.dandelion]\nmodel = \"opus\"\n", "", "cartridges.dandelion", `cartridge "dandelion" takes model "high" or "standard", not "opus"`},
 		{"active not configured", "active_cartridge = \"claude\"\n", "", KeyActiveCartridge, `cartridge "claude" is not configured; add it with: sc cartridge --add claude`},
-		{"active unknown", "active_cartridge = \"animus\"\n", "", KeyActiveCartridge, `cartridge "animus" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`},
+		{"active unknown", "active_cartridge = \"other-cli\"\n", "", KeyActiveCartridge, `cartridge "other-cli" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`},
 		{"bad role", "[roles.janitor]\ncartridge = \"claude\"\n", "", "roles.janitor", `role "janitor"`},
-		{"bad role cartridge", "", "[roles.tester]\ncartridge = \"codex-animus\"\n", "roles.tester.cartridge", `cartridge "codex-animus" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`},
+		{"bad role cartridge", "", "[roles.tester]\ncartridge = \"nosuchcli\"\n", "roles.tester.cartridge", `cartridge "nosuchcli" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`},
 		{"zero interval", "idle_replan_interval = \"0s\"\n", "", KeyIdleReplanInterval, "must be a positive duration"},
 		{"zero gate poll interval", "gate_poll_interval = \"0s\"\n", "", KeyGatePollInterval, "must be a positive duration"},
 		{"zero pr poll interval", "pr_poll_interval = \"0s\"\n", "", KeyPRPollInterval, "must be a positive duration"},

@@ -41,7 +41,7 @@ func TestValidateCartridgeName(t *testing.T) {
 	for _, name := range []string{"claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo"} {
 		assert.NoError(t, ValidateCartridgeName(name), name)
 	}
-	for _, name := range []string{"animus", "codex-animus", "kilo-unsupported"} {
+	for _, name := range []string{"other-cli", "nosuchcli", "kilo-unsupported"} {
 		assert.EqualError(t, ValidateCartridgeName(name), `cartridge "`+name+`" is not supported yet (only "claude", "cursor", "dandelion", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo" for now)`)
 	}
 	assert.Error(t, ValidateCartridgeName(""))

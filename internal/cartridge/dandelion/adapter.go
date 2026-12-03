@@ -61,6 +61,8 @@ const (
 	// without probing. Each probe round starts every provider's CLI and
 	// takes about six seconds.
 	CacheTTL = 2 * time.Minute
+	// AccountsTimeout bounds the one-time `dandelion accounts --json` call.
+	AccountsTimeout = 30 * time.Second
 	// RouteTimeout bounds one router call.
 	RouteTimeout = 90 * time.Second
 	// NoRouteRetryAfter is the pause asked for when no account has quota.
@@ -80,17 +82,20 @@ const (
 // cartridge's name. Build it through the registry
 // (cartridge.New("dandelion", cfg)) or New; the zero value is not usable.
 type Adapter struct {
-	name      string
-	cfg       config.Cartridge
-	mode      Mode
-	providers []Provider
-	drivers   map[Driver]driverCapabilities
+	name    string
+	cfg     config.Cartridge
+	mode    Mode
+	drivers map[Driver]driverCapabilities
 
 	// Seams for tests.
 	now       func() time.Time
 	lookupEnv func(string) (string, bool)
 	homeDir   func() (string, error)
 	logger    *slog.Logger
+
+	accountsOnce sync.Once
+	accounts     []Account
+	accountsErr  error
 
 	mu      sync.Mutex
 	cache   map[routeKey]cachedRoute
@@ -131,8 +136,8 @@ func New(name string, cfg config.Cartridge) (cartridge.Cartridge, error) {
 	}
 	a := &Adapter{
 		name: name, cfg: cfg, mode: mode,
-		providers: append([]Provider(nil), Providers...), drivers: cloneDrivers(),
-		now: time.Now, homeDir: os.UserHomeDir,
+		drivers: cloneDrivers(),
+		now:     time.Now, homeDir: os.UserHomeDir,
 		cache: map[routeKey]cachedRoute{}, flights: map[routeKey]*flight{},
 		clean: map[routeKey]uint64{}, benched: map[string]time.Time{},
 	}
@@ -149,6 +154,18 @@ func (a *Adapter) Mode() Mode { return a.mode }
 // Binary returns the router executable: the configured Command, else
 // "dandelion".
 func (a *Adapter) Binary() string { return a.cfg.Binary(Name) }
+
+// Accounts loads the account list from `<command> accounts --json` once and
+// returns the same list, or the same error, on every later call.
+func (a *Adapter) Accounts(ctx context.Context) ([]Account, error) {
+	a.accountsOnce.Do(func() {
+		a.accounts, a.accountsErr = a.loadAccounts(ctx)
+	})
+	if a.accountsErr != nil {
+		return nil, a.accountsErr
+	}
+	return append([]Account(nil), a.accounts...), nil
+}
 
 // envLookup reads a variable from the configured env, then sc's own.
 func (a *Adapter) envLookup(name string) (string, bool) {
@@ -172,12 +189,13 @@ func (a *Adapter) claudeAdapter(cfg config.Cartridge) cartridge.Cartridge {
 	return c
 }
 
-// Detect implements cartridge.Cartridge: it resolves the router binary and
-// detects Claude Code as the baseline adapter available to every restricted
-// policy. Other delegated binaries are checked when the allowed route set is
-// built. Detect does not ask the router for a route: a probe round starts
-// every provider's CLI. Status.Version is Claude Code's, and Detail says the
-// mode and the baseline accounts sc can drive.
+// Detect implements cartridge.Cartridge: it resolves the router binary, loads
+// the configured account list via Accounts, and detects Claude Code as the
+// baseline adapter available to every restricted policy. Other delegated
+// binaries are checked when the allowed route set is built. Detect does not
+// ask the router for a route: a probe round starts every provider's CLI.
+// Status.Version is Claude Code's, and Detail says the mode and the accounts
+// sc can drive.
 func (a *Adapter) Detect(ctx context.Context) (cartridge.Status, error) {
 	var st cartridge.Status
 	bin := a.Binary()
@@ -186,58 +204,76 @@ func (a *Adapter) Detect(ctx context.Context) (cartridge.Status, error) {
 		st.Detail = fmt.Sprintf("%s not found on PATH", bin)
 		return st, cartridge.NewError(cartridge.KindNotInstalled, a.name, st.Detail, err)
 	}
+	accounts, err := a.Accounts(ctx)
+	if err != nil {
+		st.Path = path
+		st.Detail = statusDetail(err)
+		return st, err
+	}
 	cst, cerr := a.claudeAdapter(config.Cartridge{Env: a.cfg.Env}).Detect(ctx)
 	st = cst
 	st.Path = path
-	st.Detail = a.describe() + "; claude: " + cst.Detail
+	st.Detail = a.describe(accounts) + "; claude: " + cst.Detail
 	return st, cerr
 }
 
+func statusDetail(err error) string {
+	var ce *cartridge.Error
+	if errors.As(err, &ce) {
+		switch {
+		case ce.Msg != "" && ce.Cause != nil:
+			return ce.Msg + ": " + ce.Cause.Error()
+		case ce.Msg != "":
+			return ce.Msg
+		case ce.Cause != nil:
+			return ce.Cause.Error()
+		}
+	}
+	return err.Error()
+}
+
 // describe is the Status detail: the mode and the accounts sc can drive.
-func (a *Adapter) describe() string {
+func (a *Adapter) describe(accounts []Account) string {
 	route := "dandelion route"
 	if a.mode == ModeHigh {
 		route += " --high"
 	}
-	var claudes []string
-	for _, p := range Providers {
-		if p.Driver == DriverClaude {
-			claudes = append(claudes, p.ID)
+	var routable, skipped []string
+	for _, acct := range accounts {
+		if unroutableReason(a.drivers, acct) != "" {
+			skipped = append(skipped, acct.ID)
+			continue
 		}
+		if !driverAvailable(a.drivers, acct.Driver) {
+			skipped = append(skipped, fmt.Sprintf("%s (%s not on PATH)", acct.ID, a.drivers[acct.Driver].binary))
+			continue
+		}
+		routable = append(routable, fmt.Sprintf("%s (%s)", acct.ID, acct.Driver))
 	}
-	s := fmt.Sprintf("%s over %s (Claude Code)", route, strings.Join(claudes, ", "))
-	if cursorInstalled() {
-		return s + " and cursor (Cursor Agent, read_write firings only)"
+	var s string
+	if len(routable) == 0 {
+		s = route + " (no routable accounts)"
+	} else {
+		s = fmt.Sprintf("%s over %s", route, strings.Join(routable, ", "))
 	}
-	return s + "; cursor-agent is not on PATH, so cursor is never routed"
+	if len(skipped) > 0 {
+		s += "; skipped: " + strings.Join(skipped, ", ")
+	}
+	return s
 }
 
-// cursorInstalled reports whether the Cursor Agent CLI is on PATH.
-func cursorInstalled() bool {
-	return driverAvailable(builtinDrivers, DriverCursor)
-}
-
-func (a *Adapter) allowed(policy cartridge.ToolPolicy) []string {
-	return allowedProviders(a.providers, a.drivers, policy, func(driver Driver) bool {
+func (a *Adapter) allowed(accounts []Account, policy cartridge.ToolPolicy) []string {
+	return allowedAccounts(accounts, a.drivers, policy, func(driver Driver) bool {
 		return driverAvailable(a.drivers, driver)
 	})
-}
-
-func (a *Adapter) providerByID(id string) (Provider, bool) {
-	for _, p := range a.providers {
-		if p.ID == id {
-			return p, true
-		}
-	}
-	return Provider{}, false
 }
 
 // routeUsable repeats the capability checks after routing. In particular, a
 // cached route cannot survive a policy or binary-availability change merely
 // because the router printed it before that change.
-func (a *Adapter) routeUsable(p Provider, allowed []string, policy cartridge.ToolPolicy) bool {
-	return slices.Contains(allowed, p.ID) &&
-		providerServes(a.drivers, p, policy) && driverAvailable(a.drivers, p.Driver)
+func (a *Adapter) routeUsable(acct Account, allowed []string, policy cartridge.ToolPolicy) bool {
+	return slices.Contains(allowed, acct.ID) &&
+		accountServes(a.drivers, acct, policy) && driverAvailable(a.drivers, acct.Driver)
 }
 
 type policyDriver struct {
@@ -247,39 +283,43 @@ type policyDriver struct {
 
 // policyDrivers is the eligible driver set shared conceptually by routing and
 // enforcement, deduplicated when several accounts use the same adapter.
-func (a *Adapter) policyDrivers(policy cartridge.ToolPolicy) []policyDriver {
+func (a *Adapter) policyDrivers(accounts []Account, policy cartridge.ToolPolicy) []policyDriver {
 	var out []policyDriver
 	seen := map[Driver]bool{}
-	for _, provider := range a.providers {
-		if seen[provider.Driver] {
+	for _, acct := range accounts {
+		if seen[acct.Driver] {
 			continue
 		}
-		capabilities := a.drivers[provider.Driver]
+		capabilities := a.drivers[acct.Driver]
 		if _, ok := capabilities.policyMode(policy); !ok {
 			continue
 		}
-		if !providerServes(a.drivers, provider, policy) {
+		if !accountServes(a.drivers, acct, policy) {
 			// The driver holds the policy but this account may not serve it
-			// (browse on an account whose models do not read images); a
+			// (for example browse without Vision, or an unusable home); a
 			// later account of the same driver may.
 			continue
 		}
-		seen[provider.Driver] = true
-		out = append(out, policyDriver{driver: provider.Driver, capabilities: capabilities})
+		seen[acct.Driver] = true
+		out = append(out, policyDriver{driver: acct.Driver, capabilities: capabilities})
 	}
 	return out
 }
 
 // ToolPolicyEnforcement resolves the same driver policy declarations used by
-// Allowed and routeUsable. Every driver eligible for a restricted policy must
+// allowed and routeUsable. Every driver eligible for a restricted policy must
 // confirm native enforcement; EnforceNone is accepted only for read_write.
 // browse is held by Claude Code alone and served only by its accounts whose
-// models read images (providerServes).
+// models read images (accountServes).
 func (a *Adapter) ToolPolicyEnforcement(p cartridge.ToolPolicy) (agents.Enforcement, error) {
 	if !p.Valid() {
 		return agents.Enforcement{}, fmt.Errorf("%w: tool policy %q", domain.ErrUnknownValue, string(p))
 	}
-	drivers := a.policyDrivers(p)
+	accounts, err := a.Accounts(context.Background())
+	if err != nil {
+		return agents.Enforcement{}, err
+	}
+	drivers := a.policyDrivers(accounts, p)
 	if len(drivers) == 0 {
 		return agents.Enforcement{}, fmt.Errorf("cartridge %s: no routed driver can enforce %s", a.name, p)
 	}
@@ -323,9 +363,9 @@ func (a *Adapter) ToolPolicyEnforcement(p cartridge.ToolPolicy) (agents.Enforcem
 		// The driver alone does not say which accounts: only some of
 		// Claude Code's may serve a browse firing.
 		var ids []string
-		for _, provider := range a.providers {
-			if providerServes(a.drivers, provider, p) {
-				ids = append(ids, provider.ID)
+		for _, acct := range accounts {
+			if accountServes(a.drivers, acct, p) {
+				ids = append(ids, acct.ID)
 			}
 		}
 		aggregate.Detail = fmt.Sprintf("routed only to accounts whose models read images (%s); %s", strings.Join(ids, ", "), aggregate.Detail)
@@ -344,15 +384,19 @@ type fired struct {
 }
 
 // Run implements cartridge.Cartridge: it asks the router for an account the
-// firing's tool policy and installed drivers allow (see Allowed), then starts
-// the session through that account's adapter with the routed model and effort.
+// firing's tool policy and installed drivers allow, then starts the session
+// through that account's adapter with the routed model and effort.
 // spec.Model selects a route mode only when it is standard or high, trimmed
 // and case-insensitively; every other value keeps the configured mode. The
 // routed model still replaces spec.Model before delegation. Kilo additionally
 // requires fresh route and balance authorization on every launch; ErrBudget
-// invalidates Kilo and retries afresh without it.
+// invalidates Kilo and retries afresh without any kilo-driver account.
 func (a *Adapter) Run(ctx context.Context, spec cartridge.RunSpec) (cartridge.Session, error) {
 	if err := spec.Validate(); err != nil {
+		return nil, err
+	}
+	accounts, err := a.Accounts(ctx)
+	if err != nil {
 		return nil, err
 	}
 	mode := a.mode
@@ -364,9 +408,18 @@ func (a *Adapter) Run(ctx context.Context, spec cartridge.RunSpec) (cartridge.Se
 	}
 	excludeKilo := false
 	for range 4 {
-		candidates := a.allowed(spec.ToolPolicy)
+		candidates := a.allowed(accounts, spec.ToolPolicy)
 		if excludeKilo {
-			candidates = slices.DeleteFunc(candidates, func(id string) bool { return id == kilo.Name })
+			candidates = slices.DeleteFunc(candidates, func(id string) bool {
+				acct, ok := accountByID(accounts, id)
+				return ok && acct.Driver == DriverKilo
+			})
+		}
+		if len(candidates) == 0 {
+			if excludeKilo {
+				return nil, a.noRoute("Kilo's balance check failed and no other account is routable")
+			}
+			return nil, a.noRoute(fmt.Sprintf("no configured dandelion account can serve %s", spec.ToolPolicy))
 		}
 		allowed, wait := a.unbenched(candidates)
 		if len(allowed) == 0 {
@@ -379,32 +432,37 @@ func (a *Adapter) Run(ctx context.Context, spec cartridge.RunSpec) (cartridge.Se
 		}
 		key := routeKey{mode: mode, allowed: strings.Join(allowed, ",")}
 		user, _ := a.lookupEnv(disableEnv)
-		r, cached, err := a.route(ctx, key, Disabled(allowed, user))
+		r, cached, err := a.route(ctx, key, Disabled(accounts, allowed, user))
 		if err != nil {
 			return nil, err
 		}
-		p, known := a.providerByID(r.Account)
-		if !known || !a.routeUsable(p, allowed, spec.ToolPolicy) {
+		acct, known := accountByID(accounts, r.Account)
+		if !known || !a.routeUsable(acct, allowed, spec.ToolPolicy) {
 			a.invalidate(r)
+			if excludeKilo && known && acct.Driver == DriverKilo {
+				return nil, a.noRoute("Kilo's balance check failed and no other account is routable")
+			}
 			msg := fmt.Sprintf("dandelion routed to %q (%s), which is not one sc can drive", r.Account, r)
 			switch {
 			case a.isBenched(r.Account):
 				msg = fmt.Sprintf("dandelion routed to %q (%s), which failed recently and is benched", r.Account, r)
-			case known && providerServes(a.drivers, p, spec.ToolPolicy) && !driverAvailable(a.drivers, p.Driver):
-				msg = fmt.Sprintf("dandelion routed to %q (%s), which needs %s on PATH", r.Account, r, a.drivers[p.Driver].binary)
-			case known && p.Driver != DriverNone:
+			case known && unroutableReason(a.drivers, acct) != "":
+				msg = fmt.Sprintf("dandelion routed to %q (%s), which is not one sc can drive", r.Account, r)
+			case known && accountServes(a.drivers, acct, spec.ToolPolicy) && !driverAvailable(a.drivers, acct.Driver):
+				msg = fmt.Sprintf("dandelion routed to %q (%s), which needs %s on PATH", r.Account, r, a.drivers[acct.Driver].binary)
+			case known:
 				msg = fmt.Sprintf("dandelion routed to %q (%s), which cannot hold %s", r.Account, r, spec.ToolPolicy)
 			}
 			return nil, a.noRoute(msg)
 		}
-		if p.Driver == DriverKilo && cached {
+		if acct.Driver == DriverKilo && cached {
 			// A cached Kilo route is only a routing hint, never launch
 			// authorization. Probe again before checking Kilo's live balance.
 			a.invalidate(r)
 			continue
 		}
 
-		inner, effort, err := a.delegate(p, r, &spec)
+		inner, effort, err := a.delegate(acct, r, &spec)
 		if err != nil {
 			return nil, err
 		}
@@ -415,10 +473,11 @@ func (a *Adapter) Run(ctx context.Context, spec cartridge.RunSpec) (cartridge.Se
 			slog.Bool("cached", cached))
 
 		s, err := inner.Run(ctx, spec)
-		if p.Driver == DriverKilo && errors.Is(err, kilo.ErrBudget) {
+		if acct.Driver == DriverKilo && errors.Is(err, kilo.ErrBudget) {
 			// Kilo checks its profile before starting the provider process.
-			// Drop every Kilo route and retry once without it; do not bench
-			// the account or turn this into a cartridge-retiring error.
+			// Drop every Kilo-driver account and retry once without them; do
+			// not bench the account or turn this into a cartridge-retiring
+			// error.
 			a.invalidate(r)
 			excludeKilo = true
 			continue
@@ -452,8 +511,8 @@ func (a *Adapter) watch(s cartridge.Session, f fired) cartridge.Session {
 // firing asks the router again, afresh, and benches the account: until its
 // reset time (or BenchFor) it is left out of routing, so the router cannot
 // name it again even when its own probe still sees headroom. A delegated
-// CLI that has gone missing only drops the route: Run stops routing to
-// cursor once cursor-agent is off PATH, and a missing claude is not one
+// CLI that has gone missing only drops the route: Run stops routing to a
+// driver once its binary is off PATH, and a missing claude is not one
 // account's fault.
 func (a *Adapter) translate(err error, f fired) error {
 	if err == nil {

@@ -1,189 +1,160 @@
 package dandelion
 
 import (
-	"os"
-	"path/filepath"
-	"regexp"
-	"strings"
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"slop-cannon/internal/cartridge"
+	"slop-cannon/internal/config"
 )
 
-// cliProbeIDs names the provider id behind each probe that rawProbes in
-// src/probes/index.ts builds with cliProbe(io, <probe>), whose id lives in
-// another file. A probe not listed here fails the test: look its id up and
-// add it, then classify the id in Providers.
-var cliProbeIDs = map[string]string{
-	"claudeProbe":       "claude",
-	"claudeWorkProbe":   "claude-work",
-	"claudeAnimusProbe": "claude-animus",
-	"agyProbe":          "agy",
-	"kiloProbe":         "kilo",
-}
-
-var (
-	targetLine   = regexp.MustCompile(`^\s*'?([a-z][a-z0-9-]*)'?:\s*\{\s*command:\s*'([^']+)'`)
-	homeLine     = regexp.MustCompile(`'([a-z0-9-]+)':\s*\{\s*variable:\s*'(\w+)',\s*name:\s*'(\w+)',\s*fallback:\s*'([^']+)'\s*\}`)
-	probeLiteral = regexp.MustCompile(`id:\s*'([a-z0-9-]+)'`)
-	probeCLI     = regexp.MustCompile(`cliProbe\(io,\s*(\w+)`)
-)
-
-// block returns the lines of src from the first one containing start up to
-// the first line after it that is exactly end.
-func block(t *testing.T, src, start, end string) []string {
-	t.Helper()
-	var out []string
-	in := false
-	for _, l := range strings.Split(src, "\n") {
-		if !in && strings.Contains(l, start) {
-			in = true
-			continue
-		}
-		if in && strings.TrimSpace(l) == end {
-			return out
-		}
-		if in {
-			out = append(out, l)
-		}
-	}
-	t.Fatalf("no %q block ending in %q", start, end)
-	return nil
-}
-
-// checkDandelionSources parses launch.ts and probes/index.ts from dir and
-// checks Providers against them.
-func checkDandelionSources(t *testing.T, launchPath, probesPath string) {
-	t.Helper()
-	launch, err := os.ReadFile(launchPath)
-	require.NoError(t, err)
-	probes, err := os.ReadFile(probesPath)
-	require.NoError(t, err)
-
-	// Every account a route line can name is classified, and its driver
-	// follows from the command launch.ts runs for it.
-	targets := map[string]string{}
-	for _, l := range block(t, string(launch), "const TARGETS", "};") {
-		if m := targetLine.FindStringSubmatch(l); m != nil {
-			targets[m[1]] = m[2]
-		}
-	}
-	require.NotEmpty(t, targets, "no TARGETS parsed from %s", launchPath)
-	for id, command := range targets {
-		p, ok := providerByID(id)
-		if !assert.True(t, ok, "launch.ts account %q is not in dandelion.Providers; classify it", id) {
-			continue
-		}
-		want := Driver(command)
-		switch id {
-		case "cursor":
-			want = DriverCursor
-		case "codex-animus":
-			want = DriverCodex
-		}
-		assert.Equal(t, want, p.Driver, "%s launches %s", id, command)
-	}
-
-	// A Claude account's config dir is exactly the one launch.ts sets, and
-	// a Claude account with no ACCOUNT_HOMES entry uses the default home.
-	homes := map[string][3]string{}
-	for _, m := range homeLine.FindAllStringSubmatch(string(launch), -1) {
-		homes[m[1]] = [3]string{m[2], m[3], m[4]}
-	}
-	require.NotEmpty(t, homes, "no ACCOUNT_HOMES parsed from %s", launchPath)
-	for _, p := range Providers {
-		if p.Driver != DriverClaude {
-			continue
-		}
-		h, ok := homes[p.ID]
-		if !ok {
-			assert.Empty(t, p.ConfigDirEnv, "%s has no ACCOUNT_HOMES entry", p.ID)
-			continue
-		}
-		assert.Equal(t, [3]string{"CLAUDE_CONFIG_DIR", p.ConfigDirEnv, p.ConfigDirFallback}, h, p.ID)
-	}
-	assert.Equal(t, [3]string{"CODEX_HOME", "DANDELION_CODEX_ANIMUS_HOME", ".codex-animus"}, homes["codex-animus"])
-
-	// Every probe id is classified, so DANDELION_DISABLE can switch off
-	// every provider sc cannot drive.
-	var ids []string
-	for _, l := range block(t, string(probes), "function rawProbes", "}") {
-		if m := probeLiteral.FindStringSubmatch(l); m != nil {
-			ids = append(ids, m[1])
-			continue
-		}
-		if m := probeCLI.FindStringSubmatch(l); m != nil {
-			id, ok := cliProbeIDs[m[1]]
-			require.True(t, ok, "rawProbes uses cliProbe(io, %s): add its provider id to cliProbeIDs", m[1])
-			ids = append(ids, id)
-		}
-	}
-	require.NotEmpty(t, ids, "no probes parsed from %s", probesPath)
-	table := make([]string, 0, len(Providers))
-	for _, p := range Providers {
-		table = append(table, p.ID)
-	}
-	assert.Equal(t, ids, table, "dandelion.Providers must list every probe id in dandelion's order")
-}
-
-// TestProviders_MatchPinnedDandelionSources checks Providers against the
-// copies of dandelion's launch.ts and probes/index.ts in testdata/dandelion
-// (see its README for refreshing them). SC_DANDELION_SRC=<checkout> checks
-// a live dandelion checkout as well.
-func TestProviders_MatchPinnedDandelionSources(t *testing.T) {
+func TestParseAccounts_ValidShapes(t *testing.T) {
 	t.Parallel()
-	dir, err := filepath.Abs(filepath.Join("..", "..", "..", "testdata", "dandelion"))
-	require.NoError(t, err)
-	checkDandelionSources(t, filepath.Join(dir, "launch.ts"), filepath.Join(dir, "probes-index.ts"))
-
-	if src := os.Getenv("SC_DANDELION_SRC"); src != "" {
-		t.Run("live checkout", func(t *testing.T) {
-			checkDandelionSources(t, filepath.Join(src, "src", "app", "launch.ts"), filepath.Join(src, "src", "probes", "index.ts"))
+	cases := []struct {
+		name string
+		raw  string
+		want []Account
+	}{
+		{
+			name: "array with optional fields and unknown fields",
+			raw:  `[{"id":"acct-a","driver":"claude","vision":true,"extra":"ignored"},{"id":"acct-b","driver":"codex","home":"/tmp/codex-b","rank":2},{"id":"acct-c","driver":"nosuchcli"}]`,
+			want: []Account{
+				{ID: "acct-a", Driver: DriverClaude, Vision: true},
+				{ID: "acct-b", Driver: DriverCodex, Home: "/tmp/codex-b"},
+				{ID: "acct-c", Driver: "nosuchcli"},
+			},
+		},
+		{
+			name: "wrapper object with accounts field and unknown envelope fields",
+			raw:  `{"version":2,"accounts":[{"id":"acct-a","driver":"claude"},{"id":"acct-b","driver":"kilo"}]}`,
+			want: []Account{
+				{ID: "acct-a", Driver: DriverClaude},
+				{ID: "acct-b", Driver: DriverKilo},
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseAccounts(tc.raw)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
 		})
 	}
 }
 
-func TestProviders_Policy(t *testing.T) {
-	claudes := []string{"claude", "claude-work", "claude-animus", "claude-deepseek", "claude-ollama"}
-	available := func(Driver) bool { return true }
-	assert.Equal(t, claudes, allowedProviders(Providers, builtinDrivers, cartridge.ToolReadOnly, available))
-	assert.Equal(t, []string{"claude", "claude-work", "claude-animus", "claude-deepseek", "claude-ollama", "kimi", "grok", "codex", "codex-animus", "hermes", "kilo"},
-		allowedProviders(Providers, builtinDrivers, cartridge.ToolReadExec, available))
-	assert.Equal(t, []string{"claude", "claude-work", "claude-animus", "claude-deepseek", "claude-ollama", "agy", "kimi", "grok", "codex", "codex-animus", "cursor", "junie", "hermes", "kilo"},
-		allowedProviders(Providers, builtinDrivers, cartridge.ToolReadWrite, available))
-	assert.Equal(t, []string{"claude", "claude-work", "claude-animus"},
-		allowedProviders(Providers, builtinDrivers, cartridge.ToolBrowse, available))
-	for policy, want := range map[cartridge.ToolPolicy]string{
-		cartridge.ToolReadOnly:  "agy,kimi,grok,codex,codex-animus,cursor,junie,hermes,kilo",
-		cartridge.ToolBrowse:    "claude-deepseek,claude-ollama,agy,kimi,grok,codex,codex-animus,cursor,junie,hermes,kilo",
-		cartridge.ToolReadExec:  "agy,cursor,junie",
-		cartridge.ToolReadWrite: "",
-	} {
-		allowed := allowedProviders(Providers, builtinDrivers, policy, available)
-		assert.Equal(t, want, Disabled(allowed, ""), policy)
-	}
-	for _, p := range Providers {
-		for _, policy := range cartridge.ToolPolicies() {
-			want := p.Driver == DriverClaude ||
-				(policy == cartridge.ToolReadExec && (p.Driver == DriverCodex || p.Driver == DriverKimi || p.Driver == DriverGrok || p.Driver == DriverHermes || p.Driver == DriverKilo)) ||
-				(policy == cartridge.ToolReadWrite && p.Driver != DriverNone)
-			if policy == cartridge.ToolBrowse {
-				// Not every Claude Code account: only the three that run
-				// Anthropic models, which read screenshots.
-				want = p.ID == "claude" || p.ID == "claude-work" || p.ID == "claude-animus"
-			}
-			assert.Equal(t, want, p.allows(policy), "%s %s", p.ID, policy)
-		}
-	}
+func TestAccounts_Errors(t *testing.T) {
+	t.Run("old dandelion without accounts subcommand", func(t *testing.T) {
+		f := isolate(t, false)
+		failAccounts(t, f.router, 1, "unknown command \"accounts\"\nusage: dandelion [route]\n")
 
-	// Public Allowed retains its Cursor test seam while every other driver
-	// uses its real binary check rather than host-dependent implicit availability.
-	t.Setenv("PATH", t.TempDir())
-	assert.Equal(t, claudes, Allowed(cartridge.ToolReadOnly, true))
-	assert.Equal(t, claudes, Allowed(cartridge.ToolReadExec, true))
-	assert.Equal(t, append(append([]string{}, claudes...), "cursor"), Allowed(cartridge.ToolReadWrite, true))
-	assert.Equal(t, claudes, Allowed(cartridge.ToolReadWrite, false))
+		a, _, _ := newAdapter(t, config.Cartridge{})
+		st, err := a.Detect(context.Background())
+		e := cerr(t, err)
+		assert.Equal(t, cartridge.KindNotInstalled, e.Kind)
+		assert.False(t, st.Ready())
+		assert.Contains(t, err.Error(), "dandelion")
+		assert.Contains(t, err.Error(), `unknown command "accounts"`)
+		assert.Contains(t, err.Error(), "upgrade to a dandelion that has `dandelion accounts --json`")
+		assert.Contains(t, st.Detail, `unknown command "accounts"`)
+
+		// Run on the same adapter returns the cached error without shelling out again.
+		_, err2 := a.Run(context.Background(), spec(t, cartridge.ToolReadOnly, okEnv(t)))
+		assert.Equal(t, err, err2)
+		assert.Len(t, accountCalls(t, f.router), 1)
+
+		// Run on a fresh adapter hits the same error directly.
+		b, _, _ := newAdapter(t, config.Cartridge{})
+		_, err3 := b.Run(context.Background(), spec(t, cartridge.ToolReadOnly, okEnv(t)))
+		e3 := cerr(t, err3)
+		assert.Equal(t, cartridge.KindNotInstalled, e3.Kind)
+		assert.Contains(t, err3.Error(), "dandelion")
+		assert.Contains(t, err3.Error(), `unknown command "accounts"`)
+		assert.Contains(t, err3.Error(), "upgrade to a dandelion that has `dandelion accounts --json`")
+	})
+
+	t.Run("custom command name appears in upgrade error", func(t *testing.T) {
+		f := isolate(t, false)
+		failAccounts(t, f.router, 1, "unknown command \"accounts\"\n")
+		a, _, _ := newAdapter(t, config.Cartridge{Command: f.router.Path})
+		_, err := a.Detect(context.Background())
+		e := cerr(t, err)
+		assert.Equal(t, cartridge.KindNotInstalled, e.Kind)
+		assert.Contains(t, err.Error(), f.router.Path)
+		assert.Contains(t, err.Error(), "accounts --json")
+		assert.Contains(t, err.Error(), `unknown command "accounts"`)
+		assert.Contains(t, err.Error(), "dandelion accounts --json")
+	})
+
+	cases := []struct {
+		name   string
+		stdout string
+		substr string
+	}{
+		{"non-JSON text", "not json at all\n", "did not print a JSON account list"},
+		{"empty stdout", "", "did not print a JSON account list"},
+		{"JSON scalar", "42\n", "did not print a JSON account list"},
+		{"object without accounts field", `{"items":[]}`, "did not print a JSON account list"},
+		{"object with null accounts", `{"accounts":null}`, "did not print a JSON account list"},
+		{"array with null entry", `[null]`, "did not print a JSON account list"},
+		{"trailing garbage", `[{"id":"acct-a","driver":"claude"}] trailing`, "did not print a JSON account list"},
+		{"empty array", `[]`, "returned an empty account list"},
+		{"empty wrapper array", `{"accounts":[]}`, "returned an empty account list"},
+		{"empty id", `[{"id":"","driver":"claude"}]`, "has an account with an empty id"},
+		{"missing id", `[{"driver":"claude"}]`, "has an account with an empty id"},
+		{"duplicate id", `[{"id":"acct-a","driver":"claude"},{"id":"acct-a","driver":"codex"}]`, `lists duplicate account id "acct-a"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := isolate(t, false)
+			setAccountsJSON(t, f.router, tc.stdout)
+			a, _, _ := newAdapter(t, config.Cartridge{})
+			_, err := a.Detect(context.Background())
+			e := cerr(t, err)
+			assert.Equal(t, cartridge.KindNotInstalled, e.Kind)
+			assert.Contains(t, err.Error(), tc.substr)
+
+			_, err2 := a.Run(context.Background(), spec(t, cartridge.ToolReadOnly, okEnv(t)))
+			assert.Equal(t, err, err2, "errors are cached per adapter")
+			assert.Len(t, accountCalls(t, f.router), 1)
+		})
+	}
+}
+
+func TestAccounts_PolicyAndDisabled(t *testing.T) {
+	t.Parallel()
+	accounts := []Account{
+		{ID: "acct-claude-v", Driver: DriverClaude, Vision: true},
+		{ID: "acct-claude-nv", Driver: DriverClaude},
+		{ID: "acct-agy", Driver: DriverAgy},
+		{ID: "acct-kimi", Driver: DriverKimi},
+		{ID: "acct-grok", Driver: DriverGrok},
+		{ID: "acct-codex", Driver: DriverCodex, Home: "/tmp/codex-alt"},
+		{ID: "acct-cursor", Driver: DriverCursor},
+		{ID: "acct-junie", Driver: DriverJunie},
+		{ID: "acct-hermes", Driver: DriverHermes},
+		{ID: "acct-kilo", Driver: DriverKilo},
+		{ID: "acct-unknown", Driver: "nosuchcli"},
+	}
+	available := func(Driver) bool { return true }
+	assert.Equal(t, []string{"acct-claude-v", "acct-claude-nv"},
+		allowedAccounts(accounts, builtinDrivers, cartridge.ToolReadOnly, available))
+	assert.Equal(t, []string{"acct-claude-v", "acct-claude-nv", "acct-kimi", "acct-grok", "acct-codex", "acct-hermes", "acct-kilo"},
+		allowedAccounts(accounts, builtinDrivers, cartridge.ToolReadExec, available))
+	assert.Equal(t, []string{"acct-claude-v", "acct-claude-nv", "acct-agy", "acct-kimi", "acct-grok", "acct-codex", "acct-cursor", "acct-junie", "acct-hermes", "acct-kilo"},
+		allowedAccounts(accounts, builtinDrivers, cartridge.ToolReadWrite, available))
+	assert.Equal(t, []string{"acct-claude-v"},
+		allowedAccounts(accounts, builtinDrivers, cartridge.ToolBrowse, available))
+
+	for policy, want := range map[cartridge.ToolPolicy]string{
+		cartridge.ToolReadOnly:  "acct-agy,acct-kimi,acct-grok,acct-codex,acct-cursor,acct-junie,acct-hermes,acct-kilo,acct-unknown",
+		cartridge.ToolBrowse:    "acct-claude-nv,acct-agy,acct-kimi,acct-grok,acct-codex,acct-cursor,acct-junie,acct-hermes,acct-kilo,acct-unknown",
+		cartridge.ToolReadExec:  "acct-agy,acct-cursor,acct-junie,acct-unknown",
+		cartridge.ToolReadWrite: "acct-unknown",
+	} {
+		allowed := allowedAccounts(accounts, builtinDrivers, policy, available)
+		assert.Equal(t, want, Disabled(accounts, allowed, ""), policy)
+	}
 }

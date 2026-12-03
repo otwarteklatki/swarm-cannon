@@ -23,13 +23,21 @@ func TestLiveSelectedRoutes(t *testing.T) {
 	if requested == "" {
 		t.Skip("set SC_DANDELION_LIVE to comma-separated account ids for real route verification")
 	}
+	cmd := os.Getenv("SC_DANDELION_LIVE_COMMAND")
+	probe, err := New(Name, config.Cartridge{Command: cmd, Model: string(ModeStandard)})
+	require.NoError(t, err)
+	probeAdapter, ok := probe.(*Adapter)
+	require.True(t, ok)
+	accounts, err := probeAdapter.Accounts(context.Background())
+	require.NoError(t, err)
+
 	for _, account := range strings.Split(requested, ",") {
 		t.Run(account, func(t *testing.T) {
-			_, known := providerByID(account)
-			require.True(t, known, "unknown provider %q", account)
+			_, known := accountByID(accounts, account)
+			require.True(t, known, "unknown account %q in dandelion accounts --json", account)
 			c, err := New(Name, config.Cartridge{
-				Command: os.Getenv("SC_DANDELION_LIVE_COMMAND"), Model: string(ModeStandard),
-				Env: map[string]string{"DANDELION_DISABLE": Disabled([]string{account}, "")},
+				Command: cmd, Model: string(ModeStandard),
+				Env: map[string]string{"DANDELION_DISABLE": Disabled(accounts, []string{account}, "")},
 			})
 			require.NoError(t, err)
 			var log bytes.Buffer

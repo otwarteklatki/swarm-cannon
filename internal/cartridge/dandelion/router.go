@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"strconv"
 	"strings"
@@ -16,10 +17,12 @@ import (
 
 // Router invocation.
 const (
-	routeSubcommand = "route"
-	flagHigh        = "--high"
-	flagMaxAge      = "--max-age"
-	// disableEnv is the variable the router reads for providers to skip:
+	accountsSubcommand = "accounts"
+	flagJSON           = "--json"
+	routeSubcommand    = "route"
+	flagHigh           = "--high"
+	flagMaxAge         = "--max-age"
+	// disableEnv is the variable the router reads for accounts to skip:
 	// never probed, treated as unavailable.
 	disableEnv = "DANDELION_DISABLE"
 )
@@ -29,6 +32,62 @@ const (
 	exitNoRoute     = 1 // "none": nothing is routable
 	exitRoutesFault = 2 // routes.json is unreadable or invalid; stderr says why
 )
+
+// loadAccounts runs `<command> accounts --json` with the configured environment
+// (never the configured route arguments), parses and validates the list, and
+// warns once for every account sc can never route.
+func (a *Adapter) loadAccounts(ctx context.Context) ([]Account, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	bin := a.Binary()
+	if _, err := proc.LookPath(bin); err != nil {
+		return nil, cartridge.NewError(cartridge.KindNotInstalled, a.name, bin+" not found on PATH", err)
+	}
+	env := make(map[string]string, len(a.cfg.Env))
+	for k, v := range a.cfg.Env {
+		env[k] = v
+	}
+	res, err := proc.Run(ctx, proc.Spec{
+		Command:    bin,
+		Args:       []string{accountsSubcommand, flagJSON},
+		Env:        env,
+		InheritEnv: routerInheritEnv(),
+		Timeout:    AccountsTimeout,
+	})
+	if err != nil {
+		var ee *proc.ExitError
+		if !errors.As(err, &ee) {
+			if proc.IsNotFound(err) {
+				return nil, cartridge.NewError(cartridge.KindNotInstalled, a.name, bin+" not found on PATH", err)
+			}
+			return nil, cartridge.NewError(cartridge.KindCrash, a.name, fmt.Sprintf("starting %s %s %s", bin, accountsSubcommand, flagJSON), err)
+		}
+		if ee.Cause != nil {
+			return nil, cartridge.AsError(a.name, err)
+		}
+		reason := firstLine(ee.Result.Stderr)
+		if reason == "" {
+			reason = fmt.Sprintf("exit status %d", ee.Result.ExitCode)
+		}
+		return nil, cartridge.NewError(cartridge.KindNotInstalled, a.name, "",
+			fmt.Errorf("%s %s %s failed: %s; swarm-cannon needs a newer dandelion — upgrade to a dandelion that has `dandelion accounts --json`",
+				bin, accountsSubcommand, flagJSON, reason))
+	}
+	accounts, perr := parseAccounts(res.Stdout)
+	if perr != nil {
+		return nil, cartridge.NewError(cartridge.KindNotInstalled, a.name, "", perr)
+	}
+	for _, acct := range accounts {
+		if reason := unroutableReason(a.drivers, acct); reason != "" {
+			a.log().Warn("dandelion account is never routed; disabled in DANDELION_DISABLE",
+				slog.String("account", acct.ID),
+				slog.String("driver", string(acct.Driver)),
+				slog.String("reason", reason))
+		}
+	}
+	return accounts, nil
+}
 
 // routeKey is what a cached route is valid for: the mode and the account
 // set the router was allowed to pick from.

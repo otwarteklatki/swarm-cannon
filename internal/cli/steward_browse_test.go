@@ -26,8 +26,17 @@ func TestStewardBrowseRefusedByOtherAdapters(t *testing.T) {
 	serving := []string{"claude", "dandelion"}
 
 	// Every adapter is pointed at this stand-in instead of its own CLI, so
-	// one that started a process would leave a record here.
+	// one that started a process would leave a record here. Dandelion loads
+	// its configured account list from `accounts --json` to know which
+	// accounts can serve browse, so it gets its own stand-in that answers only
+	// `accounts --json` and fails on any other invocation (such as `route`).
 	cli := testutil.FakeBin(t, "sc-steward-stand-in", "exit 0")
+	dandelionCLI := testutil.FakeBin(t, "sc-steward-dandelion", `if [ "$1" = "accounts" ] && [ "$2" = "--json" ]; then
+  printf '%s\n' '[{"id":"acct-a","driver":"claude","vision":true},{"id":"acct-b","driver":"codex"}]'
+  exit 0
+fi
+echo "unexpected dandelion invocation: $*" >&2
+exit 9`)
 
 	dir := t.TempDir()
 	spec := cartridge.RunSpec{
@@ -57,6 +66,7 @@ func TestStewardBrowseRefusedByOtherAdapters(t *testing.T) {
 		require.True(t, cartridge.Default.Has(name), "%s is not registered", name)
 		cfg := config.Cartridge{Command: cli.Path}
 		if name == "dandelion" {
+			cfg.Command = dandelionCLI.Path
 			cfg.Model = "high"
 		}
 		c, err := cartridge.Default.New(name, cfg)
@@ -96,5 +106,7 @@ func TestStewardBrowseRefusedByOtherAdapters(t *testing.T) {
 	assert.Equal(t, []string{"cursor", "agy", "codex", "kimi", "grok", "junie", "hermes", "kilo"}, refused,
 		"every shipped adapter but Claude Code and dandelion refuses browse")
 	assert.Empty(t, cli.ArgLists(t), "an adapter started its CLI for a browse firing")
+	assert.Equal(t, [][]string{{"accounts", "--json"}}, dandelionCLI.ArgLists(t),
+		"dandelion only loaded its accounts list and never started a route probe")
 	assert.NoDirExists(t, filepath.Join(dir, "ux"), "an adapter that refuses writes nothing")
 }

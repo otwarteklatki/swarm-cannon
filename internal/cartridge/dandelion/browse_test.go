@@ -32,56 +32,51 @@ func stewardBrowseSpec(t *testing.T, env map[string]string) cartridge.RunSpec {
 }
 
 // TestStewardDandelionBrowseProviders pins which dandelion accounts may
-// serve a browse firing: the three Claude Code accounts that run Anthropic
-// models, and nothing else. claude-deepseek and claude-ollama are Claude
-// Code too and still serve every other policy, but they front model
-// families that are not known to read images, so the router is told to skip
-// them and a route that names one anyway starts nothing.
+// serve a browse firing: only claude-driver accounts with Vision=true.
+// Claude accounts without Vision keep every other policy, but are disabled
+// for browse and refused if routed anyway. Non-claude drivers never serve
+// browse even if marked vision=true.
 func TestStewardDandelionBrowseProviders(t *testing.T) {
-	serving := []string{"claude", "claude-work", "claude-animus"}
-	excluded := []string{"claude-deepseek", "claude-ollama"}
+	accounts := []Account{
+		{ID: "acct-a", Driver: DriverClaude, Vision: true},
+		{ID: "acct-a2", Driver: DriverClaude, Vision: true, Home: filepath.Join(t.TempDir(), "claude-a2")},
+		{ID: "acct-nv", Driver: DriverClaude},
+		{ID: "acct-codex-v", Driver: DriverCodex, Vision: true},
+		{ID: "acct-cur", Driver: DriverCursor},
+		{ID: "acct-bad", Driver: "nosuchcli", Vision: true},
+	}
+	serving := []string{"acct-a", "acct-a2"}
 	available := func(Driver) bool { return true }
 
-	// The table and the one function that reads it.
-	assert.Equal(t, serving, allowedProviders(Providers, builtinDrivers, cartridge.ToolBrowse, available))
-	for _, p := range Providers {
-		want := slices.Contains(serving, p.ID)
-		assert.Equal(t, want, p.Vision, "%s Vision", p.ID)
-		assert.Equal(t, want, p.allows(cartridge.ToolBrowse), "%s browse", p.ID)
-		assert.Equal(t, want, providerServes(builtinDrivers, p, cartridge.ToolBrowse), "%s browse", p.ID)
-		if want {
-			assert.Equal(t, DriverClaude, p.Driver, "%s is served by Claude Code", p.ID)
-		}
+	assert.Equal(t, serving, allowedAccounts(accounts, builtinDrivers, cartridge.ToolBrowse, available))
+	for _, acct := range accounts {
+		want := slices.Contains(serving, acct.ID)
+		assert.Equal(t, want, accountServes(builtinDrivers, acct, cartridge.ToolBrowse), "%s browse", acct.ID)
 	}
-	for _, id := range excluded {
-		p, ok := providerByID(id)
-		require.True(t, ok, "%s is still a provider id; confirm the ids in providers.go", id)
-		assert.Equal(t, DriverClaude, p.Driver, "%s is Claude Code in front of another model family", id)
-		assert.False(t, p.allows(cartridge.ToolBrowse), id)
-		// The exclusion is about images, not about the adapter: the same
-		// accounts keep every other policy.
-		for _, policy := range []cartridge.ToolPolicy{cartridge.ToolReadOnly, cartridge.ToolReadExec, cartridge.ToolReadWrite} {
-			assert.True(t, p.allows(policy), "%s %s", id, policy)
-		}
+	// A non-vision claude account keeps every other policy.
+	nv, ok := accountByID(accounts, "acct-nv")
+	require.True(t, ok)
+	for _, policy := range []cartridge.ToolPolicy{cartridge.ToolReadOnly, cartridge.ToolReadExec, cartridge.ToolReadWrite} {
+		assert.True(t, accountServes(builtinDrivers, nv, policy), "acct-nv %s", policy)
 	}
 	// Only the Claude Code driver declares browse at all.
 	for driver, capabilities := range builtinDrivers {
 		_, ok := capabilities.policyMode(cartridge.ToolBrowse)
 		assert.Equal(t, driver == DriverClaude, ok, driver)
 	}
-	assert.Equal(t, "claude-deepseek,claude-ollama,agy,kimi,grok,codex,codex-animus,cursor,junie,hermes,kilo",
-		Disabled(serving, ""), "everything else is disabled for the router")
+	assert.Equal(t, "acct-nv,acct-codex-v,acct-cur,acct-bad",
+		Disabled(accounts, serving, ""), "everything else is disabled for the router")
 
-	// A browse firing: the router is told to skip every other account, and
-	// the account it names gets the browser through Claude Code's flags.
+	// A browse firing: the router is told to skip every non-vision / non-claude
+	// account, and the account it names gets the browser through Claude Code's flags.
 	f := isolate(t, true)
-	t.Setenv("HOME", t.TempDir())
-	say(t, f.router, "claude-opus-5-5 high claude-work")
+	setAccounts(t, f.router, accounts)
+	say(t, f.router, "claude-opus-5-5 high acct-a2")
 	a, _, _ := newAdapter(t, config.Cartridge{Model: "high"})
 	sp := stewardBrowseSpec(t, okEnv(t))
 	require.NoError(t, fire(t, a, sp))
-	assert.Equal(t, "claude-deepseek,claude-ollama,agy,kimi,grok,codex,codex-animus,cursor,junie,hermes,kilo",
-		recorded(t, f.router, "disable", 1))
+	assert.Equal(t, "acct-nv,acct-codex-v,acct-cur,acct-bad",
+		routeRecorded(t, f.router, "disable", 1))
 	fired := firings(t, f.claude)
 	require.Len(t, fired, 1)
 	args := fired[0]
@@ -92,52 +87,45 @@ func TestStewardDandelionBrowseProviders(t *testing.T) {
 	assert.Equal(t, "claude-opus-5-5", args[slices.Index(args, "--model")+1])
 	assert.FileExists(t, filepath.Join(sp.Browser.ConfigDir, "browser-mcp.json"))
 
-	// A route that names an excluded account anyway is no route: nothing
-	// is started, and the answer is not cached.
-	for _, id := range excluded {
-		f.claude.Reset(t)
-		say(t, f.router, "deepseek-v4 "+id)
-		b, _, _ := newAdapter(t, config.Cartridge{})
-		e := cerr(t, fire(t, b, stewardBrowseSpec(t, okEnv(t))))
-		assert.Equal(t, cartridge.KindRateLimited, e.Kind, id)
-		assert.Equal(t, NoRouteRetryAfter, e.RetryAfter, id)
-		assert.Contains(t, e.Error(), `dandelion routed to "`+id+`" (deepseek-v4 `+id+`), which cannot hold browse`)
-		assert.Empty(t, firings(t, f.claude), "%s was started for a browse firing", id)
+	// A route that names a non-vision claude account anyway is no route:
+	// nothing is started, and the answer is not cached.
+	f.claude.Reset(t)
+	say(t, f.router, "some-model acct-nv")
+	b, _, _ := newAdapter(t, config.Cartridge{})
+	e := cerr(t, fire(t, b, stewardBrowseSpec(t, okEnv(t))))
+	assert.Equal(t, cartridge.KindRateLimited, e.Kind)
+	assert.Equal(t, NoRouteRetryAfter, e.RetryAfter)
+	assert.Contains(t, e.Error(), `dandelion routed to "acct-nv" (some-model acct-nv), which cannot hold browse`)
+	assert.Empty(t, firings(t, f.claude), "acct-nv was started for a browse firing")
 
-		// The same account is still used for a read-only firing.
-		require.NoError(t, fire(t, b, spec(t, cartridge.ToolReadOnly, okEnv(t))), id)
-		assert.Len(t, firings(t, f.claude), 1, id)
-	}
+	// The same account is still used for a read-only firing.
+	require.NoError(t, fire(t, b, spec(t, cartridge.ToolReadOnly, okEnv(t))))
+	assert.Len(t, firings(t, f.claude), 1)
 
 	// An account sc has no browser for at all is refused the same way.
 	f.claude.Reset(t)
-	say(t, f.router, "auto cursor")
+	say(t, f.router, "auto acct-cur")
 	c, _, _ := newAdapter(t, config.Cartridge{})
-	e := cerr(t, fire(t, c, stewardBrowseSpec(t, okEnv(t))))
+	e = cerr(t, fire(t, c, stewardBrowseSpec(t, okEnv(t))))
 	assert.Contains(t, e.Error(), `which cannot hold browse`)
 	assert.Empty(t, firings(t, f.claude))
 	assert.Empty(t, f.cursor.ArgLists(t), "cursor-agent was started for a browse firing")
 
 	// The enforcement sc reports before firing: native, Claude Code's own
-	// flags, and the accounts by name.
+	// flags, and the vision-marked claude accounts by name.
 	en, err := agents.EnforcementFor(c, cartridge.ToolBrowse)
 	require.NoError(t, err)
 	assert.True(t, en.Native())
 	assert.Equal(t, Name, en.Cartridge)
-	assert.Contains(t, en.Detail, "claude, claude-work, claude-animus")
-	for _, id := range excluded {
-		assert.NotContains(t, en.Detail, id)
-	}
+	assert.Contains(t, en.Detail, "acct-a, acct-a2")
+	assert.NotContains(t, en.Detail, "acct-nv")
+	assert.NotContains(t, en.Detail, "acct-codex-v")
 	assert.Contains(t, strings.Join(en.Controls, " "), "mcp__browser__browser_navigate")
 
 	// A router with no account whose models read images cannot serve
 	// browse, and says so before anything is fired.
 	blind, _, _ := newAdapter(t, config.Cartridge{})
-	blind.providers = nil
-	for _, id := range excluded {
-		p, _ := providerByID(id)
-		blind.providers = append(blind.providers, p)
-	}
+	seedAccounts(blind, Account{ID: "acct-nv", Driver: DriverClaude})
 	_, err = agents.EnforcementFor(blind, cartridge.ToolBrowse)
 	require.ErrorContains(t, err, "no routed driver can enforce browse")
 	_, err = agents.EnforcementFor(blind, cartridge.ToolReadOnly)

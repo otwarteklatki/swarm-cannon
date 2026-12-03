@@ -179,9 +179,9 @@ func TestNewAndBinary(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "/opt/claude/bin/claude", custom.Binary())
 
-	c, err = New("claude-work", config.Cartridge{})
+	c, err = New("claude-alt", config.Cartridge{})
 	require.NoError(t, err)
-	assert.Equal(t, "claude-work", c.Name())
+	assert.Equal(t, "claude-alt", c.Name())
 }
 
 func TestRegisteredInDefaultRegistry(t *testing.T) {

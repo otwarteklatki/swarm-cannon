@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -94,8 +93,8 @@ func (a *Adapter) model(spec cartridge.RunSpec) string {
 }
 
 // InheritEnv extends base with OpenAI and Codex configuration. CODEX_HOME is
-// deliberately not inherited: an Animus home in sc's parent environment must
-// never select that account for a personal Codex firing. It can still be set
+// deliberately not inherited: an isolated home in sc's parent environment must
+// never select that account for another Codex firing. It can still be set
 // explicitly in configured or RunSpec env.
 func InheritEnv(base []string) []string {
 	set := map[string]bool{}
@@ -121,30 +120,14 @@ func InheritEnv(base []string) []string {
 	return out
 }
 
-// childEnv layers configured env and RunSpec env, then applies the Animus
-// account home last. Personal Codex has no implicit CODEX_HOME override.
-func (a *Adapter) childEnv(specEnv map[string]string) (map[string]string, error) {
-	env := make(map[string]string, len(a.cfg.Env)+len(specEnv)+1)
+// childEnv layers configured env and RunSpec env, with RunSpec winning.
+func (a *Adapter) childEnv(specEnv map[string]string) map[string]string {
+	env := make(map[string]string, len(a.cfg.Env)+len(specEnv))
 	for k, v := range a.cfg.Env {
 		env[k] = v
 	}
 	for k, v := range specEnv {
 		env[k] = v
 	}
-	if a.name != AnimusName {
-		return env, nil
-	}
-	home, ok := a.cfg.Env[animusHomeEnv]
-	if !ok || home == "" {
-		home, _ = os.LookupEnv(animusHomeEnv)
-	}
-	if home == "" {
-		base, err := a.homeDir()
-		if err != nil {
-			return nil, fmt.Errorf("resolving codex-animus CODEX_HOME: %w", err)
-		}
-		home = filepath.Join(base, ".codex-animus")
-	}
-	env["CODEX_HOME"] = home
-	return env, nil
+	return env
 }
