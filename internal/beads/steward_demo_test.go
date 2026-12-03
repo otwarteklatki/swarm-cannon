@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // TestStewardDemoOnBeadComments: the visual demo an engineer gives is kept

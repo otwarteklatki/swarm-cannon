@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/proc"
-	"slop-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
 // The gate-* samples in testdata/bd/ were captured on 2026-09-02 from bd

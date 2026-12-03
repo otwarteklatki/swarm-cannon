@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // DefaultMaxDiffBytes is the largest unified diff handed to reviewers in

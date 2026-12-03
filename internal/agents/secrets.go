@@ -11,11 +11,11 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // Secrets hygiene (P9-05).

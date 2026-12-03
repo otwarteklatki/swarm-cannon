@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 const (

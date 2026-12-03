@@ -1,7 +1,7 @@
 package prompt_test
 
 // This file is an external test package on purpose: it imports
-// slop-cannon/internal/agents for the real message contracts, and the
+// github.com/otwarteklatki/swarm-cannon/internal/agents for the real message contracts, and the
 // agents package is free to import the prompt builder in turn (P5-02 …
 // P5-04). The builder itself must never import agents.
 
@@ -12,11 +12,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // pxRequest is the smallest request that produces a usable prompt for role.

@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // DefaultCheckTimeout bounds the repository's check command when

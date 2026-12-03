@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // ErrReadOnlyUnavailable explains why Kilo cannot enforce the planner policy.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // MinVersion is the oldest beads release whose CLI contract sc was verified

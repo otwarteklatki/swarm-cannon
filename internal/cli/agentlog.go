@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"sync"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // The per-agent log files (P9-18). D-23 gives a run one log per agent at

@@ -60,9 +60,7 @@ The promise is about what a user or a script touches, not about the Go code.
 
 **Not covered — these change in any release, including a patch:**
 
-- Everything under `internal/`. The module has no public Go packages; import it
-  at your own risk. The module path is `slop-cannon`, which no proxy can
-  resolve, so this is not an accident waiting to be depended on.
+- Everything under `internal/`. The module has no public Go packages.
 - Prompt text and prompt layering. What an agent is told is tuning, not API.
 - The TUI: layout, colours, glyphs, animation, golden frames, and the wording
   of the headless log lines. The *event stream* behind them is covered; the

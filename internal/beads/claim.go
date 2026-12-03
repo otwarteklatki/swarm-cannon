@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Lease timing defaults (P3-05). A claim carries an sc_lease timestamp

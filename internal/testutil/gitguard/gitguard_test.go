@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/testutil"
-	"slop-cannon/internal/testutil/gitguard"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil/gitguard"
 )
 
 // env is the machine the table below judges against: "main" on "origin",

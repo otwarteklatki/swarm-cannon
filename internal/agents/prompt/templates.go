@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"strings"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // templateFiles holds the role base prompts: one `<role>.md` per

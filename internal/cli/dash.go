@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/dash"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/dash"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Flag names of `sc dash`.

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // The cost of the publication-time hook (P9-09, P7-17).
@@ -107,7 +107,7 @@ func BenchmarkSafeEvent(b *testing.B) {
 func benchCleanOutput() events.Event {
 	return events.AgentOutput{
 		Meta: benchMeta(), Agent: "eng-sc-1a2b-r1", Stream: events.StreamStdout,
-		Line: "ok   slop-cannon/internal/proc  0.42s",
+		Line: "ok   github.com/otwarteklatki/swarm-cannon/internal/proc  0.42s",
 	}
 }
 

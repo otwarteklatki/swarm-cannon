@@ -3,7 +3,7 @@ package conformance
 import (
 	"time"
 
-	"slop-cannon/internal/cartridge/mock"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/mock"
 )
 
 // MockScenario scripts a mock cartridge that passes every check for the

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // ErrBudget identifies a balance-floor refusal, profile failure, or exhausted

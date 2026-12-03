@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 // P9-14 inside the program that ships: `b` on a run held at its cap has to

@@ -21,9 +21,9 @@ package main
 import (
 	"os"
 
-	_ "slop-cannon/internal/cartridge/mock"
-	"slop-cannon/internal/cli"
-	"slop-cannon/internal/config"
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/mock"
+	"github.com/otwarteklatki/swarm-cannon/internal/cli"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 func main() {

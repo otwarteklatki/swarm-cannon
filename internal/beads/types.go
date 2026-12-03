@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Metadata keys slop-cannon writes on beads (D-06). The `bd:` and `_`

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // ErrUnknownCartridge is wrapped by Registry.New when no factory is

@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 // P7-06 — `sc tui-demo --no-anim`.

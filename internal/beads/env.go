@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // Binary is the name of the beads CLI looked up on PATH.

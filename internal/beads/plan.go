@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Plan application (P3-10, D-22, D-24): a validated PO plan becomes beads

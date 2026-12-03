@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 // ErrControlCharacter is wrapped by every control-character rejection, so a

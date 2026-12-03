@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
-	"slop-cannon/internal/logging"
-	"slop-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
 )
 
 // This file is the first-run experience (P8-06, P8-09).
@@ -579,7 +579,7 @@ type FirstRunNotice struct {
 	// prompts agents were fired with, and is empty — and then not printed
 	// at all — when the run wrote none: [orchestrator.EnsureRunDir] does
 	// not create it, and only a firing that calls
-	// [slop-cannon/internal/agents/prompt.Prompt.Write] fills it, which
+	// [github.com/otwarteklatki/swarm-cannon/internal/agents/prompt.Prompt.Write] fills it, which
 	// today is the planning product owner alone (P5-13 is the open task
 	// that makes every firing leave its copy). The notice names a
 	// directory a reader can open, never one that is not there.

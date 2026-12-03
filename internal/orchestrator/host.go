@@ -4,8 +4,8 @@ import (
 	"log/slog"
 	"time"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // The seams every component of the run shares (the wave-1 reconciliation).

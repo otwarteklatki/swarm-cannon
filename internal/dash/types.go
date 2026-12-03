@@ -4,7 +4,7 @@ import (
 	"io"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 const (

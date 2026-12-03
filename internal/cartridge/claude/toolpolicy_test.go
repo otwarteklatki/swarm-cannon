@@ -12,11 +12,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/claude"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/claude"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Tests for P5-11: the adapter answers for its own tool-policy enforcement,
@@ -77,7 +77,7 @@ func TestToolPolicyEnforcementRejectsAnUnknownPolicy(t *testing.T) {
 // adapter (and its init-time registry registration) into every importer.
 func TestAgentsDoesNotImportThisPackage(t *testing.T) {
 	t.Parallel()
-	const self = "slop-cannon/internal/cartridge/claude"
+	const self = "github.com/otwarteklatki/swarm-cannon/internal/cartridge/claude"
 	dir := filepath.Join("..", "..", "agents")
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)
