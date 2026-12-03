@@ -92,6 +92,12 @@ type Ownership struct {
 	// Login is the authenticated gh login; the pull request's author must
 	// be it.
 	Login string
+	// Label overrides the required pull request label when non-empty; empty
+	// defaults to CannonPRLabel.
+	Label string
+	// IgnoreRunStarted relaxes the CreatedAt >= RunStarted clause for
+	// long-lived daemons that survive restarts across already-opened PRs.
+	IgnoreRunStarted bool
 }
 
 // OwnedByRun reports whether pr is the run's own pull request for the bead
@@ -100,13 +106,17 @@ type Ownership struct {
 // no start time, no number, no creation time) fails its clause rather than
 // passing it, so the predicate errs on "not ours".
 func OwnedByRun(pr PullRequest, o Ownership) (bool, string) {
+	wantLabel := o.Label
+	if wantLabel == "" {
+		wantLabel = CannonPRLabel
+	}
 	switch {
 	case o.Branch == "" || pr.HeadRef != o.Branch:
 		return false, fmt.Sprintf("its head branch is %q, not the bead's %q", pr.HeadRef, o.Branch)
 	case o.Base == "" || pr.BaseRef != o.Base:
 		return false, fmt.Sprintf("its base branch is %q, not the default branch %q", pr.BaseRef, o.Base)
-	case !pr.HasLabel(CannonPRLabel):
-		return false, fmt.Sprintf("it does not carry the %q label", CannonPRLabel)
+	case !pr.HasLabel(wantLabel):
+		return false, fmt.Sprintf("it does not carry the %q label", wantLabel)
 	}
 	m, ok := ParsePRMarker(pr.Body)
 	switch {
@@ -118,7 +128,7 @@ func OwnedByRun(pr PullRequest, o Ownership) (bool, string) {
 		return false, fmt.Sprintf("its marker names bead %q, not %q", m.Bead, o.Bead)
 	case o.PRNumber <= 0 || pr.Number != o.PRNumber:
 		return false, fmt.Sprintf("it is #%d, not the bead's recorded pull request #%d", pr.Number, o.PRNumber)
-	case o.RunStarted.IsZero() || pr.CreatedAt.IsZero() || pr.CreatedAt.Before(o.RunStarted):
+	case !o.IgnoreRunStarted && (o.RunStarted.IsZero() || pr.CreatedAt.IsZero() || pr.CreatedAt.Before(o.RunStarted)):
 		return false, fmt.Sprintf("it was created at %s, before this run started at %s",
 			stamp(pr.CreatedAt), stamp(o.RunStarted))
 	case o.Login == "" || !strings.EqualFold(pr.Author, o.Login):
@@ -283,6 +293,13 @@ func (s CheckSummary) Green() bool {
 	return s.Total > 0 && len(s.Pending) == 0 && len(s.Failed) == 0 && len(s.Missing) == 0
 }
 
+// GreenAllowEmpty is Green without requiring at least one check — used on
+// repositories that do not yet have CI checks configured (e.g., onboarding PRs
+// that add the first workflow).
+func (s CheckSummary) GreenAllowEmpty() bool {
+	return len(s.Pending) == 0 && len(s.Failed) == 0 && len(s.Missing) == 0
+}
+
 // PRView is what `gh pr view --json <ghPRViewFields>` says about one pull
 // request.
 type PRView struct {
@@ -294,6 +311,10 @@ type PRView struct {
 	// MergeStateStatus is GitHub's verdict on merging now: CLEAN, BEHIND,
 	// BLOCKED, DIRTY, DRAFT, HAS_HOOKS, UNKNOWN or UNSTABLE.
 	MergeStateStatus string `json:"merge_state_status"`
+	// MergeCommit is the SHA of the merge commit when State is MERGED.
+	MergeCommit string `json:"merge_commit,omitempty"`
+	// MergedAt is when the pull request was merged, if State is MERGED.
+	MergedAt time.Time `json:"merged_at,omitempty"`
 	// Checks is the status-check rollup of the head commit.
 	Checks []PRCheck `json:"checks,omitempty"`
 }
@@ -343,6 +364,10 @@ type ghPRView struct {
 	Mergeable         string          `json:"mergeable"`
 	MergeStateStatus  string          `json:"mergeStateStatus"`
 	StatusCheckRollup []ghRollupEntry `json:"statusCheckRollup"`
+	MergeCommit       *struct {
+		OID string `json:"oid"`
+	} `json:"mergeCommit"`
+	MergedAt *time.Time `json:"mergedAt"`
 }
 
 // ParsePRView decodes the JSON printed by `gh pr view --json
@@ -357,6 +382,12 @@ func ParsePRView(data []byte) (*PRView, error) {
 		State:            strings.ToUpper(raw.State),
 		Mergeable:        strings.ToUpper(raw.Mergeable),
 		MergeStateStatus: strings.ToUpper(raw.MergeStateStatus),
+	}
+	if raw.MergeCommit != nil {
+		v.MergeCommit = raw.MergeCommit.OID
+	}
+	if raw.MergedAt != nil {
+		v.MergedAt = *raw.MergedAt
 	}
 	for _, e := range raw.StatusCheckRollup {
 		c := PRCheck{Kind: e.Typename, Name: e.Name, Status: e.Status, Conclusion: e.Conclusion, URL: e.DetailsURL}

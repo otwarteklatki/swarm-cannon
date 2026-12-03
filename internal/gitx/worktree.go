@@ -113,6 +113,7 @@ type Manager struct {
 	repo       *Repo
 	dir        string
 	allowDirty bool
+	fetchBase  bool
 }
 
 // ManagerOption customises [NewManager].
@@ -123,6 +124,12 @@ type ManagerOption func(*Manager)
 // starts from a tree the user is in the middle of editing.
 func AllowDirty() ManagerOption {
 	return func(m *Manager) { m.allowDirty = true }
+}
+
+// FetchBase makes new worktree branches fetch the default remote first and
+// branch from <remote>/<default> instead of a potentially stale local branch.
+func FetchBase() ManagerOption {
+	return func(m *Manager) { m.fetchBase = true }
 }
 
 // NewManager returns a Manager whose worktrees live under
@@ -513,6 +520,17 @@ func (m *Manager) baseRevision(ctx context.Context) (string, error) {
 	name, err := m.repo.DefaultBranch(ctx)
 	if err != nil {
 		return "", err
+	}
+	if m.fetchBase {
+		if remote, rerr := m.repo.DefaultRemote(ctx); rerr == nil && remote != "" {
+			if ferr := m.repo.Fetch(ctx); ferr != nil {
+				return "", ferr
+			}
+			ref := remote + "/" + name
+			if _, perr := m.repo.RevParse(ctx, ref); perr == nil {
+				return ref, nil
+			}
+		}
 	}
 	ok, err := m.repo.BranchExists(ctx, name)
 	if err != nil {
