@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // Exit codes the headless renderer derives from [events.RunFinished.Reason]

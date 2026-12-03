@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 func TestKindsAreUniqueSnakeCaseAndRegistered(t *testing.T) {

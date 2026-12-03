@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/cartridge/structured"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // This file is the product owner's two judicial modes (P5-05), the ones the

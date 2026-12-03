@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // amOwner is the ownership a pull request for wtBead in run "run-1" must

@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // configTestEnv points HOME and the XDG directories at a fresh temp tree and

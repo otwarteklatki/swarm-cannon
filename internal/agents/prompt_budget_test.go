@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // The budget is reported by prompt.Build and acted on by every firing

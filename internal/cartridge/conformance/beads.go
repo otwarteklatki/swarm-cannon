@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // CheckBeads is the read-only shim check: with the bd shim (P3-09) first on the session's

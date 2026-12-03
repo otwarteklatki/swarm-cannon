@@ -11,13 +11,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/mock"
-	"slop-cannon/internal/cartridge/structured"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/mock"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // stewardViewports are the two sizes the audit tests look at the app in.

@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // cartridgeTestEnv points every XDG/HOME path at a fresh temp dir so the

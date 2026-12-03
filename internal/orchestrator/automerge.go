@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
 )
 
 // Auto-merge (D-31): with safety on and auto_merge set, the gate poller does

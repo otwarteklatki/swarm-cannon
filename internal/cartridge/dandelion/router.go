@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/claude"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/claude"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // Router invocation.

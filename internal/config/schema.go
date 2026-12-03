@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // SchemaVersion is the schema_version written by this build. A file with a

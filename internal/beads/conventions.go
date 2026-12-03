@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Labels slop-cannon attaches to beads (D-06). Labels are only used for

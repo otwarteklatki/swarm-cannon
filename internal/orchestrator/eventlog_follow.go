@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // DefaultFollowPoll is how often [FollowEventLog] looks for new lines once

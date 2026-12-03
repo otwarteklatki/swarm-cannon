@@ -8,11 +8,11 @@ import (
 	"math"
 	"sync"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // Limits and budgets (P9-01). Two kinds of limit live in `[limits]`:

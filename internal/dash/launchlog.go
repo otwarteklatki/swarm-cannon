@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 const (

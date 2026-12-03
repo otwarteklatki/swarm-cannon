@@ -1,6 +1,6 @@
 package events
 
-import "slop-cannon/internal/domain"
+import "github.com/otwarteklatki/swarm-cannon/internal/domain"
 
 // TextFunc rewrites one piece of untrusted text: a secret redactor, an
 // escape-sequence scrubber, or both through [Chain]. It must be pure — it is

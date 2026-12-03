@@ -10,7 +10,7 @@ import (
 	"sort"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // RunConfig is everything a run needs before the orchestrator starts: the

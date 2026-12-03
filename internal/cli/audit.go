@@ -14,14 +14,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
-	"slop-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
 )
 
 func init() { register(newAuditCommand) }

@@ -7,7 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 func TestKeysDefaultKeyMapIsComplete(t *testing.T) {

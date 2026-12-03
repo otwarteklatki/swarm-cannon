@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // MaxSignalsBytes caps the signals output one planning prompt carries

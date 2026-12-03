@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
 )
 
 // P8-27 — what a stand-in bd has to implement before `sc` will drive it.

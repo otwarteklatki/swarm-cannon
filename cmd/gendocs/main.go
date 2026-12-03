@@ -17,7 +17,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"slop-cannon/internal/cli"
+	"github.com/otwarteklatki/swarm-cannon/internal/cli"
 )
 
 func main() {

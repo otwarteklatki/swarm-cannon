@@ -15,7 +15,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // commandFactory builds a fresh subcommand. Factories, not commands, are

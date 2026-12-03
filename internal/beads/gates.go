@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Gates are bd's native "wait for something outside the tracker" issues

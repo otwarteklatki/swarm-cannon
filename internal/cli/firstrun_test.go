@@ -21,15 +21,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
-	"slop-cannon/internal/orchestrator"
-	"slop-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
 // frAdvise prints the advice for err through the whole first-run failure
@@ -1646,7 +1646,7 @@ func tsAgentLogsAreWritten(t *testing.T) bool {
 		if strings.Contains(path, filepath.Join("internal", "logging")) {
 			continue
 		}
-		if !strings.Contains(src, `"slop-cannon/internal/logging"`) {
+		if !strings.Contains(src, `"github.com/otwarteklatki/swarm-cannon/internal/logging"`) {
 			continue
 		}
 		found := false

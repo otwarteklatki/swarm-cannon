@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 const (

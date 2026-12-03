@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 // TestScrubTable is the table P9-10 asks for: one case per shape of escape

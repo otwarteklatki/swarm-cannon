@@ -5,9 +5,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 // This file is the UX steward's placement rules as text: how a set is

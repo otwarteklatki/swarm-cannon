@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 func TestKindForTextPrecedence(t *testing.T) {

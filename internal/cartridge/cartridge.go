@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // Cartridge is one LLM CLI adapter. Implementations are safe for concurrent

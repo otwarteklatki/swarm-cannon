@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // DefaultTimeout bounds one git invocation when no [WithTimeout] option is

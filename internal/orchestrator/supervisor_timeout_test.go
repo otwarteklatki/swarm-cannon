@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"slop-cannon/internal/cartridge/mock"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/mock"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // A bead the product owner gave a longer timeout gets it, capped at the

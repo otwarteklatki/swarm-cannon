@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // Name is the registry name the adapter registers under.

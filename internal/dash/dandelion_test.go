@@ -18,7 +18,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 const (

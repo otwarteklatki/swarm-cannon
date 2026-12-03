@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Create runs `bd create <title> -t <type> -p <priority> [--description]

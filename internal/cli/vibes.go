@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // Flag names shared by `sc vibes` and `sc rules`.

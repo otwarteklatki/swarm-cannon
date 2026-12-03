@@ -21,7 +21,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"slop-cannon/internal/testutil/uxfixture"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil/uxfixture"
 )
 
 func main() {

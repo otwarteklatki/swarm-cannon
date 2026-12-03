@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // activityFor renders lifecycle metadata only. In particular, it does not use

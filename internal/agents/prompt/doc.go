@@ -4,7 +4,7 @@
 // so two runs with the same inputs produce byte-identical text:
 //
 //  1. the role base prompt, an embedded Markdown template per
-//     [slop-cannon/internal/domain.Role] (plus a lens template for testers);
+//     [github.com/otwarteklatki/swarm-cannon/internal/domain.Role] (plus a lens template for testers);
 //  2. the assignment block: who the agent is, what it was fired to do, the
 //     tool policy it runs under and the read-only beads note (D-21, P3-09);
 //  3. the human's brief, when the run has one;
@@ -17,7 +17,7 @@
 //  9. the round history: reports, verdicts, responses and rulings so far;
 //  10. the caller's task-specific instructions ([Section]);
 //  11. the output contract from P2-07, appended with
-//     [slop-cannon/internal/cartridge/structured.Contract.WithPromptSuffix].
+//     [github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured.Contract.WithPromptSuffix].
 //
 // Rules, vibes and the output contract are never truncated: they are the
 // parts an agent may not miss. When the assembled text exceeds the token
@@ -29,7 +29,7 @@
 // (D-23: runDir is the caller's run directory under XDG_STATE_HOME, never
 // anything inside the target repository). Building a prompt does not write
 // it: whoever fires the agent does. The firing path
-// ([slop-cannon/internal/agents.RunAgent], through
+// ([github.com/otwarteklatki/swarm-cannon/internal/agents.RunAgent], through
 // [WriteFile]) files the prompt of every attempt when its
 // AgentRun.RunDir is set, so a retry leaves the prompt actually last fired
 // (P5-13); a caller that assembles a prompt without firing it — or fires

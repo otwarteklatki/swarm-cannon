@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"regexp"
 
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 // Redacted is the text that replaces the secret part of a matched token.

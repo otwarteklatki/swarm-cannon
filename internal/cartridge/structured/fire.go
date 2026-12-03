@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // DefaultMaxRetries is how many extra sessions Fire runs when the reply has

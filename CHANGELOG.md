@@ -468,11 +468,9 @@ tag, which is phases 0 to 10 of `IMPLEMENTATION-PROGRESS.md`.
   adapter are planned and deliberately deferred.
 - `bd` 1.2.2 or newer is required, and `gh` is required for safety-on delivery
   and for external pull request review.
-- The Go module path is `slop-cannon`, so there is no `go install` from a module
-  proxy yet: install from a release archive, `install.sh`, the Homebrew cask, or
-  build from a checkout with `make build`. The Install footer on the GitHub
-  release page says the same, and offers a `git clone` at the tag rather than a
-  `go install`.
+- Install from a release archive, `install.sh`, the Homebrew cask, or build
+  from a checkout with `make build`. The Install footer on the GitHub release
+  page shows how to clone the repository at the release tag.
 - The repository has no `origin` remote yet, so its owner and name — and every
   URL built from them, including the two link definitions below — are a guess
   (`maxh213/slop-cannon`), and `v0.1.0` is deliberately not tagged. Both links

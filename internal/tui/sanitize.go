@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 // The TUI draws text nobody in this repository wrote: an agent's output line

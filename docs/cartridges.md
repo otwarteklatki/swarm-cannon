@@ -1087,9 +1087,9 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // Name is the registry name and the [cartridges.<name>] config key.
@@ -1421,7 +1421,7 @@ the file under `read_write`, `refuse` must create nothing under `read_only`.
    site, which is how tests get two cartridges).
 2. **Link the package into the binaries that need it.** Registration is a
    side effect of importing, so add a blank import
-   (`_ "slop-cannon/internal/cartridge/<name>"`) wherever the default
+   (`_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/<name>"`) wherever the default
    registry is used: the `sc` command wiring (P8-01) and
    `internal/cartridge/conformance/conformance_test.go` (so
    `make cartridge-conformance CARTRIDGE=<name>` can build it). Nothing in
@@ -1563,9 +1563,9 @@ package parrot
 import (
 	"strings"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/mock"
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/mock"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // Name is the registry name and the [cartridges.parrot] config key.
@@ -1614,11 +1614,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/conformance"
-	"slop-cannon/internal/cartridge/mock"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/conformance"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/mock"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // TestParrot_Conformance runs the conformance suite against the parrot

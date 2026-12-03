@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/structured"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured"
 )
 
 // Check names, in the order the suite runs them.

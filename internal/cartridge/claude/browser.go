@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // This file is the browser a browse firing is given. Claude Code has no

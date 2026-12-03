@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // Names and permissions of the debug copies.

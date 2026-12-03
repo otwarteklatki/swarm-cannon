@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/structured"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
 )
 
 // This file is the UX steward's visual review of a user-facing change: the

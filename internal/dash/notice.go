@@ -3,7 +3,7 @@ package dash
 import (
 	"strings"
 
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 const (

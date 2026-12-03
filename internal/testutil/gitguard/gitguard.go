@@ -56,7 +56,7 @@ import (
 	"strings"
 	"testing"
 
-	"slop-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
 // Safety names the delivery mode a scenario runs in (D-06).

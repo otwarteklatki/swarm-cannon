@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // The run log (P6-08). Every event a run publishes is appended, as it is
