@@ -193,6 +193,9 @@ type ShimOptions struct {
 	// SkipVerify makes InstallForWorktree return without running the
 	// Shim.Verify self-check. Only for callers that verify themselves.
 	SkipVerify bool
+	// BeadsDir, when set, pins BEADS_DIR inside the generated shim script so
+	// agents in secondary repository worktrees read the central .beads/ store.
+	BeadsDir string
 }
 
 // WriteShim writes the read-only bd shim into dir (created if missing,
@@ -238,7 +241,7 @@ func WriteShim(dir string, opts ShimOptions) (Shim, error) {
 		return Shim{}, fmt.Errorf("beads: creating shim: %w", err)
 	}
 	tmpName := tmp.Name()
-	_, werr := tmp.WriteString(ShimScript(real))
+	_, werr := tmp.WriteString(ShimScriptWithBeadsDir(real, opts.BeadsDir))
 	cerr := tmp.Close()
 	if werr != nil || cerr != nil {
 		_ = os.Remove(tmpName)
@@ -305,6 +308,13 @@ func shimAllowLists() (one, two, except, families []string) {
 //
 // Both refusals print on stderr and exit 1 without running bd at all.
 func ShimScript(real string) string {
+	return ShimScriptWithBeadsDir(real, "")
+}
+
+// ShimScriptWithBeadsDir is ShimScript with an optional pinned BEADS_DIR
+// exported before exec so agents running inside secondary worktrees query a
+// central beads database.
+func ShimScriptWithBeadsDir(real, beadsDir string) string {
 	var b strings.Builder
 	b.WriteString("#!/bin/sh\n")
 	b.WriteString(ShimHeader + "\n")
@@ -361,6 +371,9 @@ func ShimScript(real string) string {
 	b.WriteString("  echo \"Error: operation '$_sc_op' is not allowed in read-only mode\" >&2\n")
 	b.WriteString("  echo " + shellQuote(ShimDeniedHint) + " >&2\n")
 	b.WriteString("  exit 1\nfi\n")
+	if strings.TrimSpace(beadsDir) != "" {
+		b.WriteString("export BEADS_DIR=" + shellQuote(beadsDir) + "\n")
+	}
 	b.WriteString("exec " + shellQuote(real) + " --readonly \"$@\"\n")
 	return b.String()
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"reflect"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -442,7 +444,12 @@ func MergeChanges(earlier, later Change) Change {
 
 // issueChanged reports whether the fields the watcher tracks differ.
 func issueChanged(a, b Issue) bool {
-	if !a.UpdatedAt.Equal(b.UpdatedAt) || a.Status != b.Status || a.Assignee != b.Assignee {
+	if !a.UpdatedAt.Equal(b.UpdatedAt) || a.Status != b.Status || a.Assignee != b.Assignee ||
+		a.Title != b.Title || a.Description != b.Description || a.ExternalRef != b.ExternalRef ||
+		len(a.Comments) != len(b.Comments) {
+		return true
+	}
+	if !slices.Equal(a.Labels, b.Labels) || !reflect.DeepEqual(a.Metadata, b.Metadata) {
 		return true
 	}
 	ba, bb := a.Blockers(), b.Blockers()

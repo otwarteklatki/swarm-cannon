@@ -58,6 +58,9 @@ type CallOptions struct {
 	// ReadOnly prepends the global --readonly flag so any write is refused
 	// (used by the agent shim, P3-09).
 	ReadOnly bool
+	// BeadsDir, when set, exports BEADS_DIR so bd targets a central .beads
+	// directory regardless of the working directory or repository.
+	BeadsDir string
 }
 
 // Spec builds the proc.Spec for `bd <args>` under the D-21 contract:
@@ -82,15 +85,19 @@ func Spec(opts CallOptions, args ...string) proc.Spec {
 		full = append(full, "-C", opts.Repo)
 	}
 	full = append(full, args...)
+	env := map[string]string{
+		"BD_JSON_ENVELOPE":   "1",
+		"BD_NON_INTERACTIVE": "1",
+		"BEADS_ACTOR":        actor,
+	}
+	if opts.BeadsDir != "" {
+		env["BEADS_DIR"] = opts.BeadsDir
+	}
 	return proc.Spec{
-		Command: Binary,
-		Args:    full,
-		Dir:     opts.Dir,
-		Env: map[string]string{
-			"BD_JSON_ENVELOPE":   "1",
-			"BD_NON_INTERACTIVE": "1",
-			"BEADS_ACTOR":        actor,
-		},
+		Command:    Binary,
+		Args:       full,
+		Dir:        opts.Dir,
+		Env:        env,
 		InheritEnv: append([]string(nil), InheritEnv...),
 		Stdin:      opts.Stdin,
 		Timeout:    timeout,

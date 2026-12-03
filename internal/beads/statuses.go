@@ -30,6 +30,13 @@ type StatusesResult struct {
 // statuses --json` that every workflow status is now known. A malformed
 // existing value is an error rather than something to overwrite.
 func (c *Client) EnsureStatuses(ctx context.Context) (StatusesResult, error) {
+	return c.EnsureCustomStatuses(ctx, WorkflowCustomStatuses())
+}
+
+// EnsureCustomStatuses registers wanted custom statuses alongside any existing
+// entries in `status.custom` (never overwriting or removing existing statuses)
+// and verifies with `bd statuses --json` that every wanted status is present.
+func (c *Client) EnsureCustomStatuses(ctx context.Context, wanted []CustomStatus) (StatusesResult, error) {
 	var res StatusesResult
 	current, err := c.ConfigGet(ctx, StatusCustomKey)
 	if err != nil {
@@ -41,7 +48,7 @@ func (c *Client) EnsureStatuses(ctx context.Context) (StatusesResult, error) {
 	}
 	res.Existing = existing
 	res.Value = current
-	merged := MergeCustomStatuses(existing, WorkflowCustomStatuses())
+	merged := MergeCustomStatuses(existing, wanted)
 	if len(merged) > len(existing) {
 		res.Added = merged[len(existing):]
 		res.Value = FormatCustomStatuses(merged)
@@ -55,9 +62,9 @@ func (c *Client) EnsureStatuses(ctx context.Context) (StatusesResult, error) {
 	}
 	res.Statuses = list
 	var missing []string
-	for _, s := range domain.WorkflowBeadStates() {
-		if !list.Has(string(s)) {
-			missing = append(missing, string(s))
+	for _, s := range wanted {
+		if !list.Has(s.Name) {
+			missing = append(missing, s.Name)
 		}
 	}
 	if len(missing) > 0 {
@@ -80,6 +87,20 @@ func (c *Client) SetStatus(ctx context.Context, id domain.BeadID, state domain.B
 		return Issue{}, fmt.Errorf("beads: set status %s: %w: use Close to close a bead", id, ErrInvalid)
 	}
 	return c.Update(ctx, id, Patch{Status: state})
+}
+
+// SetAnyStatus moves a bead to any registered non-closed bd status (such as
+// extended workflow statuses registered with EnsureCustomStatuses). Use Close
+// to close a bead.
+func (c *Client) SetAnyStatus(ctx context.Context, id domain.BeadID, status string) (Issue, error) {
+	status = strings.TrimSpace(status)
+	switch {
+	case status == "":
+		return Issue{}, fmt.Errorf("beads: set status %s: %w: empty status", id, ErrInvalid)
+	case status == string(domain.BeadStateClosed):
+		return Issue{}, fmt.Errorf("beads: set status %s: %w: use Close to close a bead", id, ErrInvalid)
+	}
+	return c.Update(ctx, id, Patch{Status: domain.BeadState(status)})
 }
 
 // joinStates renders states for error messages.
