@@ -239,7 +239,7 @@ func (s *Synchronizer) handleCardTask(ctx context.Context, t Task) error {
 			// Bounce back to Needs a person: only an allowlisted human may close High/Critical findings!
 			_ = s.client.UpdateTaskStatus(ctx, t.ID, st.NeedsPerson)
 			_ = s.client.PostTextComment(ctx, t.ID,
-				fmt.Sprintf("Moved back to `%s`: **%s** findings count as Done only when moved by an allowlisted human operator (and closed in Rahela's security register).", st.NeedsPerson, severity))
+				fmt.Sprintf("Moved back to `%s`: **%s** findings count as Done only when moved by an allowlisted human operator (and closed in the security register).", st.NeedsPerson, severity))
 			return nil
 		}
 		if err := s.ctrl.HandleHumanClose(ctx, beadID, fmt.Sprintf("clickup:%d", actorID)); err != nil {

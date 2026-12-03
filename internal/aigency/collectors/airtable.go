@@ -11,7 +11,7 @@ import (
 	acfg "slop-cannon/internal/aigency/config"
 )
 
-// AirtableIncident is one matched High/Critical incident from Rahela's register.
+// AirtableIncident is one matched High/Critical incident from the security register.
 type AirtableIncident struct {
 	RecordID    string `json:"record_id"`
 	IncidentID  string `json:"incident_id,omitempty"`

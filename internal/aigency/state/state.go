@@ -54,7 +54,7 @@ const (
 	MetaNotConfigured = "sc_not_configured"
 )
 
-// Severity levels matching ClickUp's Severity dropdown and Rahela's view.
+// Severity levels matching ClickUp's Severity dropdown and the High & Critical security view.
 const (
 	SeverityCritical = "Critical"
 	SeverityHigh     = "High"

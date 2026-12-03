@@ -1,5 +1,5 @@
 // Package watcher implements AIgency's read-only Watcher role: prompt building,
-// structured report parsing, Rahela's security triage formatting, fingerprint
+// structured report parsing, structured security triage formatting, fingerprint
 // deduplication, 24-hour Watch verdicts, and binding PO dispute arbitration.
 package watcher
 
@@ -192,7 +192,7 @@ func normalizeSeverity(s string) string {
 	}
 }
 
-// FormatCardDescription renders a finding into Markdown following Rahela's
+// FormatCardDescription renders a finding into Markdown following the
 // mandatory structure (ADR 0004): Not checked -> Situation -> Facts ->
 // Assessment -> Recommendation, plus Airtable link when present.
 func FormatCardDescription(f Finding, couldntCheck []string) string {

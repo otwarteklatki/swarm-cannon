@@ -67,7 +67,7 @@ func (f *fakeTracker) Comment(_ context.Context, id domain.BeadID, body string) 
 	return beads.Comment{IssueID: id, Text: body}, nil
 }
 
-func TestParseReportAndRahelaFormat(t *testing.T) {
+func TestParseReportAndSecurityTriageFormat(t *testing.T) {
 	t.Parallel()
 	raw := "Thinking...\n```sc-result\n" + `{
 		"summary": "Found one new error and logged bot noise.",
