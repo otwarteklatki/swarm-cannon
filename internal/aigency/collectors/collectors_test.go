@@ -79,7 +79,7 @@ func TestCollectAirtable_PaginationCaseInsensitiveAndMultiFieldMatch(t *testing.
 	c := &Collector{
 		HTTP:            srv.Client(),
 		AirtableBaseURL: srv.URL,
-		Env:             func(k string) string { return "test-pat" },
+		Env:             func(_ string) string { return "test-pat" },
 		Now:             func() time.Time { return time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC) },
 	}
 	sys := &acfg.SystemConfig{ID: "site-demo", MatchTerms: []string{"demo.example.org"}}
@@ -89,8 +89,10 @@ func TestCollectAirtable_PaginationCaseInsensitiveAndMultiFieldMatch(t *testing.
 
 	require.Equal(t, StatusOK, r.Status)
 	assert.Equal(t, 2, pages)
-	payload := r.Payload.(map[string]any)
-	matched := payload["matched"].([]AirtableIncident)
+	payload, ok := r.Payload.(map[string]any)
+	require.True(t, ok)
+	matched, ok := payload["matched"].([]AirtableIncident)
+	require.True(t, ok)
 	require.Len(t, matched, 2)
 	assert.Equal(t, "INC-1", matched[0].IncidentID)
 	assert.Equal(t, "INC-3", matched[1].IncidentID)
@@ -107,7 +109,7 @@ func TestCollectSentryAndSlack(t *testing.T) {
 	}))
 	defer sentrySrv.Close()
 
-	slackSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	slackSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_ = json.NewEncoder(w).Encode(slackHistoryResp{
 			OK: true,
 			Messages: []SlackMessage{
@@ -145,12 +147,16 @@ func TestCollectSentryAndSlack(t *testing.T) {
 	// Slack detects sync-failure dead-man-switch alert.
 	sl := c.collectSlackChannel(context.Background(), acfg.SlackConfig{TokenEnv: "SLACK_TOK"}, "C01ALERT", time.Date(2026, 12, 3, 11, 0, 0, 0, time.UTC))
 	require.Equal(t, StatusOK, sl.Status)
-	assert.True(t, sl.Payload.(map[string]any)["sync_failure_detected"].(bool))
+	slPayload, ok := sl.Payload.(map[string]any)
+	require.True(t, ok)
+	syncFailed, ok := slPayload["sync_failure_detected"].(bool)
+	require.True(t, ok)
+	assert.True(t, syncFailed)
 }
 
 func TestCaptureBaseline_WordPressIncludesDependentSitesAndReadOnlyWatcherSSH(t *testing.T) {
 	t.Parallel()
-	probeSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	probeSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer probeSrv.Close()

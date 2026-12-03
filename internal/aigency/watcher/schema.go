@@ -16,6 +16,7 @@ import (
 // FindingAction decides what the daemon does with a Watcher finding.
 type FindingAction string
 
+// FindingAction values emitted by the Watcher agent.
 const (
 	ActionCreate         FindingAction = "create"
 	ActionUpdate         FindingAction = "update"
@@ -50,6 +51,7 @@ type Finding struct {
 // WatchOutcome is the Watcher's verdict on one active 24-hour Watch bead.
 type WatchOutcome string
 
+// WatchOutcome values for an active 24-hour Watch card.
 const (
 	WatchStillWatching WatchOutcome = "watching"
 	WatchHealthyDone   WatchOutcome = "healthy_done"
@@ -93,6 +95,7 @@ type Report struct {
 // ArbitrationDecision is the Watcher's binding Product Owner ruling on a review dispute.
 type ArbitrationDecision string
 
+// ArbitrationDecision values for binding Product Owner dispute rulings.
 const (
 	ArbitrateApproveWithNotes ArbitrationDecision = "approve_with_notes"
 	ArbitrateNarrowScope      ArbitrationDecision = "narrow_scope"

@@ -13,6 +13,7 @@ import (
 // WorkKind determines global scheduling priority across the shared ammo pool (ADR 0001).
 type WorkKind int
 
+// WorkKind values in global scheduling priority order (lowest number runs first).
 const (
 	WorkArbitrate       WorkKind = iota // Highest: unblock disputed cards
 	WorkApply                           // Post-merge production apply

@@ -23,6 +23,7 @@ import (
 // SystemKind identifies what kind of infrastructure a system represents.
 type SystemKind string
 
+// Supported SystemKind values.
 const (
 	KindSite      SystemKind = "site"
 	KindWordPress SystemKind = "wordpress"
@@ -33,6 +34,7 @@ const (
 // prepares them for a human operator.
 type Autonomy string
 
+// Supported Autonomy values.
 const (
 	AutonomyActsAlone   Autonomy = "acts_alone"
 	AutonomyPrepareOnly Autonomy = "prepare_only"
@@ -80,6 +82,7 @@ func (r *RootConfig) IsOperator(userID int64) bool {
 	return slices.Contains(r.ClickUp.OperatorUserIDs, userID)
 }
 
+// ClickUpConfig configures ClickUp board polling, operator allowlist, and schema names.
 type ClickUpConfig struct {
 	TeamID          string          `toml:"team_id"`
 	ListID          string          `toml:"list_id"`
@@ -90,6 +93,7 @@ type ClickUpConfig struct {
 	Fields          ClickUpFields   `toml:"fields"`
 }
 
+// ClickUpStatuses maps logical AIgency board columns to ClickUp status names.
 type ClickUpStatuses struct {
 	Found       string `toml:"found"`
 	Working     string `toml:"working"`
@@ -100,6 +104,7 @@ type ClickUpStatuses struct {
 	NeedsPerson string `toml:"needs_person"`
 }
 
+// ClickUpFields maps logical AIgency card metadata fields to ClickUp custom field names.
 type ClickUpFields struct {
 	System   string `toml:"system"`
 	Source   string `toml:"source"`
@@ -109,18 +114,21 @@ type ClickUpFields struct {
 	BeadID   string `toml:"bead_id"`
 }
 
+// AirtableCfg configures read-only access to the security incident register.
 type AirtableCfg struct {
 	BaseID         string `toml:"base_id"`
 	IncidentsTable string `toml:"incidents_table"`
 	TokenEnv       string `toml:"token_env"`
 }
 
+// SlackConfig configures Slack alert channels and the outbound notification channel.
 type SlackConfig struct {
 	PostChannel         string   `toml:"post_channel"`
 	TokenEnv            string   `toml:"token_env"`
 	DefaultReadChannels []string `toml:"default_read_channels"`
 }
 
+// GitHubConfig configures GitHub bot token lookup, PR labels, and branch naming.
 type GitHubConfig struct {
 	TokenEnv     string `toml:"token_env"`
 	SystemsRepo  string `toml:"systems_repo"`
@@ -128,16 +136,19 @@ type GitHubConfig struct {
 	BranchPrefix string `toml:"branch_prefix"`
 }
 
+// SentryRootCfg configures the default Sentry organization and auth token env var.
 type SentryRootCfg struct {
 	DefaultOrg string `toml:"default_org"`
 	TokenEnv   string `toml:"token_env"`
 }
 
+// LiveLogConfig configures the loopback read-only live-log HTTP server and public base URL.
 type LiveLogConfig struct {
 	ListenAddr string `toml:"listen_addr"`
 	BaseURL    string `toml:"base_url"`
 }
 
+// VMSSHConfig configures separate read-only watcher and write agent VM SSH identities.
 type VMSSHConfig struct {
 	WatcherUser   string `toml:"watcher_user"`
 	WatcherKeyEnv string `toml:"watcher_key_env"`
@@ -172,21 +183,25 @@ type SystemConfig struct {
 	ChangesDir string `toml:"-"`
 }
 
+// SystemSlack lists Slack alert channels watched for a specific system.
 type SystemSlack struct {
 	ReadChannels []string `toml:"read_channels"`
 }
 
+// SystemSentry configures Sentry organization and project slugs for a system.
 type SystemSentry struct {
 	Org      string   `toml:"org"`
 	Projects []string `toml:"projects"`
 }
 
+// SystemGCP identifies the Google Cloud project, region, and zone for a system.
 type SystemGCP struct {
 	Project string `toml:"project"`
 	Region  string `toml:"region"`
 	Zone    string `toml:"zone"`
 }
 
+// RepoConfig describes one GitHub repository belonging to a site system.
 type RepoConfig struct {
 	Repo           string   `toml:"repo"`
 	DefaultBranch  string   `toml:"default_branch"`
@@ -196,12 +211,14 @@ type RepoConfig struct {
 	HasDependabot  bool     `toml:"has_dependabot"`
 }
 
+// ServiceCfg describes one deployed Cloud Run or web service endpoint.
 type ServiceCfg struct {
 	Name string `toml:"name"`
 	URL  string `toml:"url"`
 	Role string `toml:"role"`
 }
 
+// SiteWalkConfig configures staging and production browser Site walks.
 type SiteWalkConfig struct {
 	ProdURLs              []string `toml:"prod_urls"`
 	AllowedOrigins        []string `toml:"allowed_origins"`
@@ -213,6 +230,7 @@ type SiteWalkConfig struct {
 	Viewports             []string `toml:"viewports"`
 }
 
+// WPConfig describes a production WordPress install on a host VM.
 type WPConfig struct {
 	Install            string   `toml:"install"`
 	Path               string   `toml:"path"`
@@ -223,6 +241,7 @@ type WPConfig struct {
 	DebugLogConfigured bool     `toml:"debug_log_configured"`
 }
 
+// StagingConfig describes the staging twin of a WordPress install.
 type StagingConfig struct {
 	Install           string `toml:"install"`
 	Path              string `toml:"path"`
@@ -231,6 +250,7 @@ type StagingConfig struct {
 	GraphQLSecretName string `toml:"graphql_secret_name"`
 }
 
+// VMConfig describes a virtual machine host and its SSH access settings.
 type VMConfig struct {
 	Instance       string `toml:"instance"`
 	Zone           string `toml:"zone"`

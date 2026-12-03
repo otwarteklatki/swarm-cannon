@@ -22,6 +22,7 @@ import (
 // not configured on the target system yet.
 type SourceStatus string
 
+// SourceStatus values indicating whether a source succeeded, failed, or is unconfigured.
 const (
 	StatusOK            SourceStatus = "ok"
 	StatusCouldntCheck  SourceStatus = "couldnt_check"

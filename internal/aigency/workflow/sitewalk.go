@@ -23,6 +23,7 @@ import (
 // WalkMode distinguishes staging review walks from live production walks.
 type WalkMode string
 
+// WalkMode values for staging vs. production Site walks.
 const (
 	WalkModeStaging    WalkMode = "staging"
 	WalkModeProduction WalkMode = "production"
@@ -277,7 +278,11 @@ func pickFreePort() (int, error) {
 		return 0, err
 	}
 	defer func() { _ = ln.Close() }()
-	return ln.Addr().(*net.TCPAddr).Port, nil
+	addr, ok := ln.Addr().(*net.TCPAddr)
+	if !ok {
+		return 0, fmt.Errorf("sitewalk: unexpected listener address type %T", ln.Addr())
+	}
+	return addr.Port, nil
 }
 
 func waitForReady(ctx context.Context, readyURL string, timeout time.Duration, exited <-chan error) error {

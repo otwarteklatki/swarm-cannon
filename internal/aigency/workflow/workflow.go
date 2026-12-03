@@ -175,6 +175,7 @@ func ParseTesterVerdict(output, lens string) (*TesterVerdict, error) {
 // ApplyOutcome classifies the result of a post-merge production apply agent.
 type ApplyOutcome string
 
+// ApplyOutcome values reported by the post-merge production apply agent.
 const (
 	ApplyOutcomeApplied     ApplyOutcome = "applied"
 	ApplyOutcomeUndone      ApplyOutcome = "undone"
@@ -356,7 +357,7 @@ Rules (ADR 0005, Q12, Q14, Q17):
 	return sysPrompt, u.String()
 }
 
-// EnsureCustomStatusName returns the canonical bead state for a post-review
+// PostApprovalState returns the canonical bead state for a post-review
 // server or site change taking go-live gates into account.
 func PostApprovalState(root acfg.RootConfig, sys *acfg.SystemConfig, paused bool) string {
 	if check := CanGoLive(root, sys, paused); !check.Allowed {

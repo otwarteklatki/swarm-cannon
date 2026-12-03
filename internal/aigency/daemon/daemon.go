@@ -410,13 +410,17 @@ func (d *Daemon) StartWatch(ctx context.Context, sys *acfg.SystemConfig, beadID 
 	now := d.now()
 	until := now.Add(d.cfg.Root.WatchDurationValue()).UTC().Format(time.RFC3339)
 	baseJSON, _ := json.Marshal(baseline)
+	meta := map[string]any{
+		state.MetaLiveAt:     now.UTC().Format(time.RFC3339),
+		state.MetaWatchUntil: until,
+		state.MetaBaseline:   string(baseJSON),
+	}
+	if sys != nil {
+		meta[state.MetaSystem] = sys.ID
+	}
 	_, err := d.beads.Update(ctx, beadID, beads.Patch{
-		Status: domain.BeadState(state.StatusWatching),
-		Metadata: map[string]any{
-			state.MetaLiveAt:     now.UTC().Format(time.RFC3339),
-			state.MetaWatchUntil: until,
-			state.MetaBaseline:   string(baseJSON),
-		},
+		Status:   domain.BeadState(state.StatusWatching),
+		Metadata: meta,
 	})
 	return err
 }

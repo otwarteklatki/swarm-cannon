@@ -76,7 +76,7 @@ func newVersionCmd(out io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
 		Short: "Print AIgency build version metadata",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			_, err := fmt.Fprintf(out, "aigency %s (commit %s, built %s)\n", Version, Commit, Date)
 			return err
 		},
@@ -88,7 +88,7 @@ func newValidateCmd(out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "validate",
 		Short: "Validate aigency.toml and every systems/<id>/ folder",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			b, err := acfg.Load(systemsDir)
 			if err != nil {
 				return err
@@ -116,7 +116,7 @@ func newStatusCmd(out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "status",
 		Short: "Show daemon pause state, go-live gate, and system scan status",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			b, err := acfg.Load(systemsDir)
 			if err != nil {
 				return err
@@ -162,7 +162,7 @@ func newPauseCmd(out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pause",
 		Short: "Pause all AIgency agent firings (including Watcher), auto-merges, and production applies",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			st, err := state.OpenStore(stateDir)
 			if err != nil {
 				return err
@@ -185,7 +185,7 @@ func newResumeCmd(out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "resume",
 		Short: "Resume a paused AIgency daemon",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			st, err := state.OpenStore(stateDir)
 			if err != nil {
 				return err
@@ -207,7 +207,7 @@ func newDoctorCmd(out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "doctor",
 		Short: "Run read-only preflight checks on config, binaries, env vars, and ClickUp schema",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			b, err := acfg.Load(systemsDir)
 			if err != nil {
 				return err
@@ -277,7 +277,7 @@ func newWalkCmd(out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "walk",
 		Short: "Run one read-only Playwright Site Walk for a configured site system",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			b, err := acfg.Load(systemsDir)
 			if err != nil {
 				return err
@@ -337,7 +337,7 @@ func newRunCmd(out io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "run",
 		Short: "Start the continuous always-on AIgency daemon and read-only live-log server",
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			b, err := acfg.Load(systemsDir)
 			if err != nil {
 				return err
