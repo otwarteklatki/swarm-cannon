@@ -61,7 +61,8 @@ func (a *Adapter) loadAccounts(ctx context.Context) ([]Account, error) {
 			if proc.IsNotFound(err) {
 				return nil, cartridge.NewError(cartridge.KindNotInstalled, a.name, bin+" not found on PATH", err)
 			}
-			return nil, cartridge.NewError(cartridge.KindCrash, a.name, fmt.Sprintf("starting %s %s %s", bin, accountsSubcommand, flagJSON), err)
+			return nil, cartridge.NewError(cartridge.KindCrash, a.name, "",
+				fmt.Errorf("starting dandelion accounts --json: %w", err))
 		}
 		if ee.Cause != nil {
 			return nil, cartridge.AsError(a.name, err)

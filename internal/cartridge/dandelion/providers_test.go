@@ -2,6 +2,8 @@ package dandelion
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -86,6 +88,20 @@ func TestAccounts_Errors(t *testing.T) {
 		assert.Contains(t, err.Error(), "accounts --json")
 		assert.Contains(t, err.Error(), `unknown command "accounts"`)
 		assert.Contains(t, err.Error(), "dandelion accounts --json")
+	})
+
+	t.Run("unstartable executable returns crash with documented message", func(t *testing.T) {
+		badBin := filepath.Join(t.TempDir(), "bad-dandelion")
+		require.NoError(t, os.WriteFile(badBin, []byte("not a valid executable\n"), 0o755))
+
+		a, _, _ := newAdapter(t, config.Cartridge{Command: badBin})
+		st, err := a.Detect(context.Background())
+		e := cerr(t, err)
+		assert.Equal(t, cartridge.KindCrash, e.Kind)
+		assert.False(t, st.Ready())
+		assert.Contains(t, err.Error(), "starting dandelion accounts --json")
+		assert.Contains(t, err.Error(), badBin)
+		assert.Contains(t, st.Detail, "starting dandelion accounts --json")
 	})
 
 	cases := []struct {
