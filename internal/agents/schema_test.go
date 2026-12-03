@@ -277,12 +277,53 @@ func TestSchemaPublishedDocsMatchTheEmbeddedFiles(t *testing.T) {
 			path := filepath.Join(schemaDocsDir, schemaFileName(mt))
 			embedded := mustSchemaJSON(t, mt)
 			if schemaUpdateGolden() {
-				require.NoError(t, os.WriteFile(path, embedded, 0o644)) //nolint:gosec // published docs
+				if existing, err := os.ReadFile(path); err != nil || string(existing) != string(embedded) {
+					schemaWriteAtomic(t, path, embedded)
+				}
 			}
 			assert.Equal(t, string(embedded), string(schemaReadFile(t, path)),
 				"docs/schemas is stale; run `make update-golden`")
 		})
 	}
+}
+
+// schemaWriteAtomic replaces path via a sibling temp file and rename so
+// parallel readers such as TestSchemaFSExposesTheFiles never read an empty
+// truncated schema file during UPDATE_GOLDEN=1.
+func schemaWriteAtomic(t *testing.T, path string, data []byte) {
+	t.Helper()
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
+	require.NoError(t, err)
+	tmpName := tmp.Name()
+	renamed := false
+	defer func() {
+		if !renamed {
+			_ = tmp.Close()
+			_ = os.Remove(tmpName)
+		}
+	}()
+	require.NoError(t, tmp.Chmod(0o644))
+	_, err = tmp.Write(data)
+	require.NoError(t, err)
+	require.NoError(t, tmp.Close())
+	require.NoError(t, os.Rename(tmpName, path))
+	renamed = true
+}
+
+func TestSchemaWriteAtomic(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "example.schema.json")
+
+	schemaWriteAtomic(t, path, []byte(`{"v":1}`))
+	require.Equal(t, `{"v":1}`, string(schemaReadFile(t, path)))
+
+	schemaWriteAtomic(t, path, []byte(`{"v":2}`))
+	require.Equal(t, `{"v":2}`, string(schemaReadFile(t, path)))
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
 }
 
 func TestSchemaDocsIndexListsEverything(t *testing.T) {
