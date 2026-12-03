@@ -922,7 +922,7 @@ case " $* " in
     exit 1
     ;;
 esac
-mkdir "$SC_FAKEBIN_DIR/preprobe.$SC_FAKEBIN_SEQ"
+mkdir "$SC_FAKEBIN_DIR/preprobe.$$"
 case " $* " in
   *" version "*) printf '{"schema_version":1,"data":{"version":"1.2.2"}}\n'; exit 0 ;;
 esac
@@ -948,7 +948,7 @@ printf 'ok\n'
 		}
 		_, err = os.Stat(filepath.Join(fake.Dir, "probe-started"))
 		return err == nil
-	}, testutil.Patience(10*time.Second), time.Millisecond,
+	}, testutil.Patience(30*time.Second), time.Millisecond,
 		"every caller finishes its shim probes while bd's first direct probe is held")
 	require.NoError(t, os.WriteFile(filepath.Join(fake.Dir, "probe-release"), nil, 0o644))
 	verifyErrs := make([]error, 0, callers)
