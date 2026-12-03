@@ -48,7 +48,7 @@ func Profile(spec cartridge.RunSpec) (string, error) {
 		return "", err
 	}
 	var b strings.Builder
-	b.WriteString("---\nname: sc-kimi\ndescription: Slop Cannon unattended agent\n")
+	b.WriteString("---\nname: sc-kimi\ndescription: Swarm Cannon unattended agent\n")
 	if tools != nil {
 		b.WriteString("tools:\n")
 		for _, tool := range tools {

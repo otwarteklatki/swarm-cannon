@@ -219,7 +219,7 @@ _pr() {
   _m=$(cat "$SC_FAKEBIN_DIR/marker.$1" 2>/dev/null || echo '')
   _b=$(cat "$SC_FAKEBIN_DIR/base.$1" 2>/dev/null || echo main)
   _c=$(cat "$SC_FAKEBIN_DIR/created.$1" 2>/dev/null || echo 2000-01-01T00:00:00Z)
-  printf '{"number":%s,"url":"`+e2ePRHost+`/pull/%s","state":"%s","title":"Pull request %s","headRefName":"%s","baseRefName":"%s","labels":[{"name":"slop-cannon"}],"body":"%s","author":{"login":"`+e2eLogin+`"},"createdAt":"%s"}' "$1" "$1" "$3" "$1" "$2" "$_b" "$_m" "$_c"
+  printf '{"number":%s,"url":"`+e2ePRHost+`/pull/%s","state":"%s","title":"Pull request %s","headRefName":"%s","baseRefName":"%s","labels":[{"name":"swarm-cannon"}],"body":"%s","author":{"login":"`+e2eLogin+`"},"createdAt":"%s"}' "$1" "$1" "$3" "$1" "$2" "$_b" "$_m" "$_c"
 }
 # _view prints everything auto-merge reads about pull request $1: green,
 # CLEAN, and at the head its branch has on the remote.
@@ -229,7 +229,7 @@ _view() {
   _b=$(cat "$SC_FAKEBIN_DIR/base.$1" 2>/dev/null || echo main)
   _c=$(cat "$SC_FAKEBIN_DIR/created.$1" 2>/dev/null || echo 2000-01-01T00:00:00Z)
   _o=$(git ls-remote origin "refs/heads/$_h" 2>/dev/null | cut -f1)
-  printf '{"number":%s,"state":"%s","isDraft":false,"headRefName":"%s","headRefOid":"%s","baseRefName":"%s","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"https://ci.example/test"}],"labels":[{"name":"slop-cannon"}],"body":"%s","createdAt":"%s","author":{"login":"`+e2eLogin+`"}}' "$1" "$(_state "$1")" "$_h" "${_o:-e2e-head-$1}" "$_b" "$_m" "$_c"
+  printf '{"number":%s,"state":"%s","isDraft":false,"headRefName":"%s","headRefOid":"%s","baseRefName":"%s","mergeable":"MERGEABLE","mergeStateStatus":"CLEAN","statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS","detailsUrl":"https://ci.example/test"}],"labels":[{"name":"swarm-cannon"}],"body":"%s","createdAt":"%s","author":{"login":"`+e2eLogin+`"}}' "$1" "$(_state "$1")" "$_h" "${_o:-e2e-head-$1}" "$_b" "$_m" "$_c"
 }
 case "$1 $2" in
   "label create")

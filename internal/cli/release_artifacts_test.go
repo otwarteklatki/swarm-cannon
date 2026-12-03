@@ -232,7 +232,7 @@ func bootstrapRefIsSafe(ref string) bool {
 }
 
 // TestBootstrapInstallURLNamesNoBranch guards P10-03: the README shipped the
-// bootstrap one-liner as .../slop-cannon/main/install.sh while install.sh
+// bootstrap one-liner as .../swarm-cannon/main/install.sh while install.sh
 // itself advertised .../HEAD/install.sh. This repository's default branch is
 // master, so the README's URL 404s before it downloads anything — the Phase 10
 // exit criterion "curl | sh works on a fresh machine" fails at step one. A raw

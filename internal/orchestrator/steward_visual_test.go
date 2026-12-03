@@ -632,7 +632,7 @@ func TestStewardVisualPullRequestBody(t *testing.T) {
 	m, ok := gitx.ParsePRMarker(body)
 	require.True(t, ok, "the marker auto-merge's ownership check reads")
 	assert.Equal(t, gitx.PRMarkerFields{Bead: "sc-ui7", Run: "20261117-090000-ab12", Branch: "sc/sc-ui7-group-the-reply-actions"}, m)
-	assert.True(t, strings.HasPrefix(body, "<!-- slop-cannon bead=sc-ui7 "), "the marker is still the first line")
+	assert.True(t, strings.HasPrefix(body, "<!-- swarm-cannon bead=sc-ui7 "), "the marker is still the first line")
 	assert.True(t, strings.HasSuffix(body, "\n---\n"+gitx.PRMarker+"\n"), "the trailer is still the last line")
 
 	i := strings.Index(body, "\n## Visual demo\n")

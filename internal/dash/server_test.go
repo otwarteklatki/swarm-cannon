@@ -44,7 +44,7 @@ func TestHandlerRoutingBasePathAndMethods(t *testing.T) {
 	require.Contains(t, page.Header().Get("Content-Type"), "text/html")
 	require.Contains(t, page.Header().Get("Content-Security-Policy"), "default-src 'none'")
 	require.Contains(t, page.Body.String(), `data-base-path="/sc"`)
-	require.Contains(t, page.Body.String(), "SLOP//CANNON")
+	require.Contains(t, page.Body.String(), "SWARM//CANNON")
 	require.NotContains(t, page.Body.String(), "<script src=")
 
 	var snap Snapshot

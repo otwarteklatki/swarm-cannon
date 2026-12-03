@@ -6,7 +6,7 @@ bin/
 dist/
 
 # Run state (legacy in-repo location, see D-23)
-.slop-cannon/run/
+.swarm-cannon/run/
 
 # Logs
 *.log

@@ -1,5 +1,5 @@
 {
-  "name": "slop cannon demo: two beads, one misfire, one round of changes",
+  "name": "swarm cannon demo: two beads, one misfire, one round of changes",
   "detect": {
     "version": "mock/demo",
     "auth": "ok"

@@ -1691,7 +1691,7 @@ func (d *Deliverer) settlePR(ctx context.Context, e gitx.ResumeEntry) error {
 		d.warn(bead.ID, fmt.Sprintf("pull request #%d stays open: the bead did not land yet (%s); close it once it has", n, out.Kind), nil)
 		return nil
 	}
-	comment := fmt.Sprintf("slop-cannon landed this bead on %s as %s with safety off (rebased, checked and fast-forwarded), so this pull request is closed.",
+	comment := fmt.Sprintf("swarm-cannon landed this bead on %s as %s with safety off (rebased, checked and fast-forwarded), so this pull request is closed.",
 		out.Target, out.MergeSHA)
 	if err := d.settler.ClosePR(ctx, n, comment); err != nil {
 		d.warn(bead.ID, fmt.Sprintf("pull request #%d landed as %s but could not be closed", n, deliveryShortSHA(out.MergeSHA)), err)

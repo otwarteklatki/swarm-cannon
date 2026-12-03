@@ -168,7 +168,7 @@ func TestRunAgentRefusesARelativeRunDirectory(t *testing.T) {
 	a := runMockAdapter(t, s)
 
 	run := runAgentRun(t, a, nil)
-	run.RunDir = filepath.Join(".slop-cannon", "run")
+	run.RunDir = filepath.Join(".swarm-cannon", "run")
 
 	_, tr, err := RunAgent[domain.ImplReport](context.Background(), run)
 	require.Error(t, err)

@@ -1,4 +1,4 @@
-# How slop-cannon uses beads (`bd`)
+# How swarm-cannon uses beads (`bd`)
 
 Beads is the persistent task graph: every unit of work the cannon fires at
 is a `bd` issue inside the target repository's `.beads/` database, and
@@ -84,15 +84,15 @@ default is the directory name with runs of characters outside
 `[A-Za-z0-9_-]` replaced by `_` (bd rejects a space, and turns `.` into `_`
 itself); bd may still rewrite it (a leading digit gains `bd_`), and
 `InitResult.Prefix` reports the value bd printed. Issue ids then look like
-`<prefix>-<hash>`, for example `slop-cannon-a3f2`.
+`<prefix>-<hash>`, for example `swarm-cannon-a3f2`.
 
 **Health check.** After init (or immediately, when `.beads/` already
 exists) `sc` runs `bd -C <repo> ping --json` and requires `status: ok`.
 
 **What `sc` never writes into the target repository:** run state, logs,
-prompts, and worktrees live under `$XDG_STATE_HOME/slop-cannon/<repo-id>/`
+prompts, and worktrees live under `$XDG_STATE_HOME/swarm-cannon/<repo-id>/`
 (D-23). The one committable file `sc` may create is
-`.slop-cannon/config.toml`, and only when a config command is used.
+`.swarm-cannon/config.toml`, and only when a config command is used.
 
 ## Conventions (D-06, D-07)
 

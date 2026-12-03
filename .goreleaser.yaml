@@ -11,7 +11,7 @@
 # from `go mod download` and the GitHub upload at the very end.
 version: 2
 
-project_name: slop-cannon
+project_name: swarm-cannon
 
 before:
   hooks:
@@ -102,12 +102,12 @@ release:
   # GITHUB_REPOSITORY_OWNER / the repository name) with a default that keeps
   # `goreleaser check` and a local snapshot working on a remote-less clone.
   github:
-    owner: '{{ envOrDefault "SC_REPO_OWNER" "maxh213" }}'
-    name: '{{ envOrDefault "SC_REPO_NAME" "slop-cannon" }}'
+    owner: '{{ envOrDefault "SC_REPO_OWNER" "otwarteklatki" }}'
+    name: '{{ envOrDefault "SC_REPO_NAME" "swarm-cannon" }}'
   # The commit list goreleaser generates is raw history whose subjects are
   # task IDs; this says where the prose account is and how to read them.
   header: |
-    [CHANGELOG.md](https://github.com/{{ envOrDefault "SC_REPO_OWNER" "maxh213" }}/{{ envOrDefault "SC_REPO_NAME" "slop-cannon" }}/blob/{{ .Tag }}/CHANGELOG.md)
+    [CHANGELOG.md](https://github.com/{{ envOrDefault "SC_REPO_OWNER" "otwarteklatki" }}/{{ envOrDefault "SC_REPO_NAME" "swarm-cannon" }}/blob/{{ .Tag }}/CHANGELOG.md)
     is the account of this release in prose.
 
     The commits below are the raw history. Almost every subject begins with
@@ -121,7 +121,7 @@ release:
     ## Install
 
     ```sh
-    curl -fsSL https://raw.githubusercontent.com/{{ envOrDefault "SC_REPO_OWNER" "maxh213" }}/{{ envOrDefault "SC_REPO_NAME" "slop-cannon" }}/{{ .Tag }}/install.sh | sh
+    curl -fsSL https://raw.githubusercontent.com/{{ envOrDefault "SC_REPO_OWNER" "otwarteklatki" }}/{{ envOrDefault "SC_REPO_NAME" "swarm-cannon" }}/{{ .Tag }}/install.sh | sh
     ```
 
     The Go module path is `slop-cannon`, not a URL, so no module proxy can
@@ -129,8 +129,8 @@ release:
     repository at this tag instead:
 
     ```sh
-    git clone https://github.com/{{ envOrDefault "SC_REPO_OWNER" "maxh213" }}/{{ envOrDefault "SC_REPO_NAME" "slop-cannon" }}.git
-    cd {{ envOrDefault "SC_REPO_NAME" "slop-cannon" }} && git checkout {{ .Tag }}
+    git clone https://github.com/{{ envOrDefault "SC_REPO_OWNER" "otwarteklatki" }}/{{ envOrDefault "SC_REPO_NAME" "swarm-cannon" }}.git
+    cd {{ envOrDefault "SC_REPO_NAME" "swarm-cannon" }} && git checkout {{ .Tag }}
     make install
     ```
 
@@ -139,22 +139,22 @@ release:
 # {{ owner }}/homebrew-tap; the cask is still rendered into dist/ every run, so
 # the formula template is testable without a tap.
 homebrew_casks:
-  - name: slop-cannon
+  - name: swarm-cannon
     binaries:
       - sc
     ids:
       - sc
     repository:
-      owner: '{{ envOrDefault "HOMEBREW_TAP_OWNER" "maxh213" }}'
+      owner: '{{ envOrDefault "HOMEBREW_TAP_OWNER" "otwarteklatki" }}'
       name: '{{ envOrDefault "HOMEBREW_TAP_REPO" "homebrew-tap" }}'
       branch: main
       token: '{{ envOrDefault "HOMEBREW_TAP_TOKEN" "" }}'
     skip_upload: '{{ envOrDefault "HOMEBREW_TAP_SKIP_UPLOAD" "true" }}'
-    homepage: 'https://github.com/{{ envOrDefault "SC_REPO_OWNER" "maxh213" }}/{{ envOrDefault "SC_REPO_NAME" "slop-cannon" }}'
+    homepage: 'https://github.com/{{ envOrDefault "SC_REPO_OWNER" "otwarteklatki" }}/{{ envOrDefault "SC_REPO_NAME" "swarm-cannon" }}'
     description: "Fire a cannon of coding agents at a repository and watch the feedback loop in your terminal"
     license: "MIT"
     commit_author:
-      name: slop-cannon-releaser
+      name: swarm-cannon-releaser
       email: noreply@users.noreply.github.com
     # sc drives `bd` (beads) and `git`; `gh` is needed for safety-on runs.
     dependencies:

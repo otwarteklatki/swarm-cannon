@@ -1,4 +1,4 @@
-Slop Cannon (sc) fires a crew of LLM agents at a git repository: a product
+Swarm Cannon (sc) fires a crew of LLM agents at a git repository: a product
 owner plans the work as beads (bd issues), engineers implement each bead in
 its own worktree, and UX/QA/test reviewers loop feedback until every tester
 is satisfied. Run it with a repo path and watch the TUI, or add -m to start

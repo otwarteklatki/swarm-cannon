@@ -1,16 +1,16 @@
 #!/bin/sh
-# Install the `sc` (slop-cannon) binary from a GitHub release.
+# Install the `sc` (swarm-cannon) binary from a GitHub release.
 #
-#   curl -fsSL https://raw.githubusercontent.com/maxh213/slop-cannon/HEAD/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/otwarteklatki/swarm-cannon/HEAD/install.sh | sh
 #
 # "HEAD" is the repository's default branch whatever it is named; a released
-# copy of this script is at .../slop-cannon/<tag>/install.sh.
+# copy of this script is at .../swarm-cannon/<tag>/install.sh.
 #
 # Options (flags or environment variables):
 #   --version <tag>   SC_VERSION       release tag to install, or "latest" (default)
 #   --dir <path>      SC_INSTALL_DIR   where to put the binary (default: the first
 #                                      writable of /usr/local/bin, ~/.local/bin)
-#   --repo <o/n>      SC_REPO          GitHub repository (default: maxh213/slop-cannon)
+#   --repo <o/n>      SC_REPO          GitHub repository (default: otwarteklatki/swarm-cannon)
 #   --help
 #
 # Also honoured, mainly for testing: SC_BASE_URL (release download base, may be a
@@ -21,25 +21,25 @@
 # files are changed together.
 set -eu
 
-REPO="${SC_REPO:-maxh213/slop-cannon}"
+REPO="${SC_REPO:-otwarteklatki/swarm-cannon}"
 VERSION="${SC_VERSION:-latest}"
 INSTALL_DIR="${SC_INSTALL_DIR:-}"
 NO_VERIFY="${SC_NO_VERIFY:-0}"
 BINARY=sc
-PROJECT=slop-cannon
+PROJECT=swarm-cannon
 
 usage() {
 	cat <<'EOF'
-install.sh - install the sc (slop-cannon) binary from a GitHub release
+install.sh - install the sc (swarm-cannon) binary from a GitHub release
 
-  curl -fsSL https://raw.githubusercontent.com/maxh213/slop-cannon/HEAD/install.sh | sh
-  (or .../slop-cannon/<tag>/install.sh for the copy that shipped with a release)
+  curl -fsSL https://raw.githubusercontent.com/otwarteklatki/swarm-cannon/HEAD/install.sh | sh
+  (or .../swarm-cannon/<tag>/install.sh for the copy that shipped with a release)
 
 Options (flag, or environment variable):
   --version <tag>   SC_VERSION       release tag to install, or "latest" (default)
   --dir <path>      SC_INSTALL_DIR   where to put the binary (default: the first
                                      writable of /usr/local/bin, ~/.local/bin)
-  --repo <owner/name>  SC_REPO       GitHub repository (default: maxh213/slop-cannon)
+  --repo <owner/name>  SC_REPO       GitHub repository (default: otwarteklatki/swarm-cannon)
   --help
 
 Also honoured, mainly for testing: SC_BASE_URL, SC_API_URL, SC_NO_VERIFY=1.
@@ -115,7 +115,7 @@ detect_os() {
 	# There is no `go install` route: the module path is `slop-cannon`, not a
 	# URL, so no module proxy can resolve it. Building from a checkout is the
 	# only fallback.
-	*) die "unsupported operating system: $os (slop-cannon ships linux and darwin builds; build from source instead: git clone https://github.com/${REPO}.git && cd ${REPO#*/} && make install)" ;;
+	*) die "unsupported operating system: $os (swarm-cannon ships linux and darwin builds; build from source instead: git clone https://github.com/${REPO}.git && cd ${REPO#*/} && make install)" ;;
 	esac
 }
 
@@ -124,7 +124,7 @@ detect_arch() {
 	case "$arch" in
 	x86_64 | amd64) echo amd64 ;;
 	arm64 | aarch64) echo arm64 ;;
-	*) die "unsupported architecture: $arch (slop-cannon ships amd64 and arm64 builds)" ;;
+	*) die "unsupported architecture: $arch (swarm-cannon ships amd64 and arm64 builds)" ;;
 	esac
 }
 
@@ -178,7 +178,7 @@ TAG="$(resolve_version)"
 NUM="${TAG#v}"
 ARCHIVE="${PROJECT}_${NUM}_${OS}_${ARCH}.tar.gz"
 
-TMPDIR_SC="$(mktemp -d "${TMPDIR:-/tmp}/slop-cannon-install.XXXXXX")"
+TMPDIR_SC="$(mktemp -d "${TMPDIR:-/tmp}/swarm-cannon-install.XXXXXX")"
 cleanup() { rm -rf "$TMPDIR_SC"; }
 trap cleanup EXIT INT TERM
 

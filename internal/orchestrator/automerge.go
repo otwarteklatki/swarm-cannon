@@ -20,7 +20,7 @@ import (
 // not only wait for a human to merge the run's pull requests — on every
 // poll that finds a gate pending it may merge one itself. This file is that
 // step. It runs behind every check the poller already makes (the gate names
-// a bead, the bead is this run's, its status is one slop-cannon registered)
+// a bead, the bead is this run's, its status is one swarm-cannon registered)
 // and only for a bead in `delivering`. Then, in order:
 //
 //	read      `gh pr view <n> --json …` (one call: state, draft, head,
@@ -544,8 +544,8 @@ func (p *GatePoller) amConflict(ctx context.Context, issue beads.Issue, bead dom
 		Category: "merge",
 		Title:    fmt.Sprintf("the pull request conflicts with %s: merge %s into %s and resolve the conflicts", p.branch, ref, branch),
 		Detail: fmt.Sprintf("GitHub cannot merge pull request #%d: it conflicts with %s. In this worktree, on %s, run "+
-			"`git merge %s` (slop-cannon has fetched it), resolve every conflict, run the tests, and commit the merge. "+
-			"Do not rebase, reset or amend: the branch is already on GitHub, and slop-cannon pushes your merge to the same "+
+			"`git merge %s` (swarm-cannon has fetched it), resolve every conflict, run the tests, and commit the merge. "+
+			"Do not rebase, reset or amend: the branch is already on GitHub, and swarm-cannon pushes your merge to the same "+
 			"pull request as an ordinary fast-forward.", number, p.branch, branch, ref),
 		Status: domain.ItemOpen,
 	}
@@ -578,7 +578,7 @@ func (p *GatePoller) amChecksFailed(ctx context.Context, issue beads.Issue, bead
 		if c.URL != "" {
 			detail += " Details: " + c.URL
 		}
-		detail += " Fix the cause on the bead's branch; slop-cannon pushes it to the same pull request and the check runs again."
+		detail += " Fix the cause on the bead's branch; swarm-cannon pushes it to the same pull request and the check runs again."
 		items = append(items, domain.FeedbackItem{
 			ID:       fmt.Sprintf("pr-check-r%d-%s-%d", issue.Round(), shortHead(head), i+1),
 			Severity: domain.SeverityBlocker,

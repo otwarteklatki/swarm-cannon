@@ -33,7 +33,7 @@ import (
 //   - [PRDeliverer.ReviewedHead] judges the commits, which ownership does
 //     not: a head is merged only when it is the tip delivery recorded as
 //     sc_pr_head, the one the testers approved, or that tip plus the clean
-//     merges of the base GitHub made because slop-cannon itself asked for
+//     merges of the base GitHub made because swarm-cannon itself asked for
 //     them (`gh pr update-branch`, recorded in state.json first).
 //   - [GH.ViewPR] reads everything a merge decision needs in one call;
 //     [PRView.Checks] judges the status-check rollup. `gh pr checks` is not
@@ -53,7 +53,7 @@ import (
 //     fast-forward again.
 
 // prMarkerRe matches the machine-readable first line of [PRBody].
-var prMarkerRe = regexp.MustCompile(`<!-- slop-cannon bead=(\S+) run=(\S*) branch=(\S+) -->`)
+var prMarkerRe = regexp.MustCompile(`<!-- swarm-cannon bead=(\S+) run=(\S*) branch=(\S+) -->`)
 
 // PRMarkerFields is what the marker comment of a pull request body says.
 type PRMarkerFields struct {
@@ -62,7 +62,7 @@ type PRMarkerFields struct {
 	Branch string
 }
 
-// ParsePRMarker reads the first slop-cannon marker comment in body. ok is
+// ParsePRMarker reads the first swarm-cannon marker comment in body. ok is
 // false when there is none.
 func ParsePRMarker(body string) (m PRMarkerFields, ok bool) {
 	sub := prMarkerRe.FindStringSubmatch(body)
@@ -111,7 +111,7 @@ func OwnedByRun(pr PullRequest, o Ownership) (bool, string) {
 	m, ok := ParsePRMarker(pr.Body)
 	switch {
 	case !ok:
-		return false, "its body carries no slop-cannon marker"
+		return false, "its body carries no swarm-cannon marker"
 	case o.Run == "" || m.Run != o.Run:
 		return false, fmt.Sprintf("its marker names run %q, not this run %q", m.Run, o.Run)
 	case o.Bead == "" || m.Bead != o.Bead:
@@ -488,14 +488,14 @@ const maxUpdateMerges = 20
 // only work the run approved (D-31): it is the approved commit itself —
 // the bead branch's tip that delivery pushed after the testers approved
 // it, sc_pr_head — or it is a chain of the merges GitHub made because
-// slop-cannon asked it to (`gh pr update-branch`). updatedFrom are the
-// heads slop-cannon asked GitHub to update, as the run's state.json
+// swarm-cannon asked it to (`gh pr update-branch`). updatedFrom are the
+// heads swarm-cannon asked GitHub to update, as the run's state.json
 // records them. Walking back from head, every commit before the approved
 // one must be a merge with exactly two parents, one of them a head in
 // updatedFrom and the other a commit on base, whose tree is exactly the
 // automatic merge of the two; the walk then continues from the updatedFrom
 // parent and must reach reviewed. Anything else — a commit somebody pushed
-// onto the branch, a merge nobody asked slop-cannon for (the "Update
+// onto the branch, a merge nobody asked swarm-cannon for (the "Update
 // branch" button included), a merge of some other branch, a merge that
 // resolves conflicts or changes more than merging its parents — makes it
 // false, and why says which commit and why. The default remote's tracking
@@ -514,7 +514,7 @@ func (d *PRDeliverer) ReviewedHead(ctx context.Context, reviewed, head, base str
 		asked[h] = true
 	}
 	if len(asked) == 0 {
-		return false, fmt.Sprintf("its head %s is not the approved commit %s, and slop-cannon has asked GitHub for no branch update",
+		return false, fmt.Sprintf("its head %s is not the approved commit %s, and swarm-cannon has asked GitHub for no branch update",
 			shortSHA(head), shortSHA(reviewed)), nil
 	}
 	repo := d.m.Repo()
@@ -540,7 +540,7 @@ func (d *PRDeliverer) ReviewedHead(ctx context.Context, reviewed, head, base str
 			parents = parents[1:] // the first field is cur itself
 		}
 		if len(parents) != 2 {
-			return false, fmt.Sprintf("commit %s is neither the approved commit %s nor a merge GitHub made when slop-cannon asked it to update the branch",
+			return false, fmt.Sprintf("commit %s is neither the approved commit %s nor a merge GitHub made when swarm-cannon asked it to update the branch",
 				shortSHA(cur), shortSHA(reviewed)), nil
 		}
 		prev := ""
@@ -558,7 +558,7 @@ func (d *PRDeliverer) ReviewedHead(ctx context.Context, reviewed, head, base str
 			}
 		}
 		if prev == "" {
-			return false, fmt.Sprintf("merge commit %s is not an update slop-cannon asked for: its parents are not a head it asked GitHub to update and a commit on %s",
+			return false, fmt.Sprintf("merge commit %s is not an update swarm-cannon asked for: its parents are not a head it asked GitHub to update and a commit on %s",
 				shortSHA(cur), base), nil
 		}
 		tree, err := repo.Git(ctx, "rev-parse", "--verify", "--end-of-options", cur+"^{tree}")

@@ -41,7 +41,7 @@ func sampleEvents() []Event {
 	bead := sampleBead()
 	return []Event{
 		RunStarted{Meta: m, Resumed: true, Info: domain.Run{
-			ID: sampleRun, RepoPath: "/srv/repo", StateDir: "/home/u/.local/state/slop-cannon/x/runs/" + string(sampleRun),
+			ID: sampleRun, RepoPath: "/srv/repo", StateDir: "/home/u/.local/state/swarm-cannon/x/runs/" + string(sampleRun),
 			Mode: domain.RunModeBrief, Brief: "add retry", Epic: "sc-epic", StartedAt: sampleTime,
 			Config: domain.ConfigSnapshot{Ammo: 10, Safety: true, Cartridge: "claude", Model: "fable", Vibes: []string{"vibes.md"}, ReviewPRs: true},
 		}},

@@ -22,9 +22,9 @@ var schemaVersion = SchemaVersion
 // Names used to locate configuration.
 const (
 	// AppName is the directory name under XDG_CONFIG_HOME and XDG_STATE_HOME.
-	AppName = "slop-cannon"
+	AppName = "swarm-cannon"
 	// RepoDirName is the directory of the repo config inside the target repo.
-	RepoDirName = ".slop-cannon"
+	RepoDirName = ".swarm-cannon"
 	// FileName is the config file name in both locations.
 	FileName = "config.toml"
 )

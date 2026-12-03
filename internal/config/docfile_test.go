@@ -39,7 +39,7 @@ func TestOpenSaveRoundTrip(t *testing.T) {
 
 	data, err := os.ReadFile(globalPath)
 	require.NoError(t, err)
-	assert.True(t, strings.HasPrefix(string(data), "# slop-cannon configuration"), string(data))
+	assert.True(t, strings.HasPrefix(string(data), "# swarm-cannon configuration"), string(data))
 	assert.Contains(t, string(data), "schema_version = 1\n")
 	assert.Contains(t, string(data), "active_cartridge = 'claude'\n")
 	assert.Contains(t, string(data), "[cartridges.claude]\nmodel = 'fable'\n")
@@ -336,14 +336,14 @@ func TestValidatePromptFile(t *testing.T) {
 }
 
 func TestStoredPath(t *testing.T) {
-	dir, root := "/repo/.slop-cannon", "/repo"
-	assert.Equal(t, "x.md", StoredPath(dir, root, "/repo/.slop-cannon/x.md"))
+	dir, root := "/repo/.swarm-cannon", "/repo"
+	assert.Equal(t, "x.md", StoredPath(dir, root, "/repo/.swarm-cannon/x.md"))
 	assert.Equal(t, filepath.Join("..", "x.md"), StoredPath(dir, root, "/repo/x.md"))
 	assert.Equal(t, filepath.Join("..", "docs", "x.md"), StoredPath(dir, root, "/repo/docs/x.md"))
 	assert.Equal(t, "/elsewhere/x.md", StoredPath(dir, root, "/elsewhere/x.md"))
 	assert.Equal(t, "/x.md", StoredPath(dir, root, "/x.md"))
 	assert.Equal(t, "/repo-2/x.md", StoredPath(dir, root, "/repo-2/x.md"), "sibling with a shared prefix is outside")
-	gdir := "/home/u/.config/slop-cannon"
+	gdir := "/home/u/.config/swarm-cannon"
 	assert.Equal(t, "x.md", StoredPath(gdir, gdir, gdir+"/x.md"))
 	assert.Equal(t, "/home/u/x.md", StoredPath(gdir, gdir, "/home/u/x.md"))
 }

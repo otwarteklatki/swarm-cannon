@@ -46,7 +46,7 @@ const tuiDemoExamples = `sc tui-demo
 sc tui-demo --delay 0 --safety
 sc tui-demo --no-anim
 sc tui-demo --events
-sc tui-demo --replay ~/.local/state/slop-cannon/<repo>/runs/<run-id>/events.jsonl`
+sc tui-demo --replay ~/.local/state/swarm-cannon/<repo>/runs/<run-id>/events.jsonl`
 
 func init() { register(newTUIDemoCommand) }
 

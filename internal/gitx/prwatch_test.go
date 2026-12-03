@@ -217,8 +217,8 @@ func TestParsePRList(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 9, 2, 8, 30, 0, 0, time.UTC), prs[0].UpdatedAt)
 	assert.Equal(t, "gh-12", prs[0].ExternalRef())
 
-	assert.True(t, prs[1].HasLabel("slop-cannon"))
-	assert.True(t, prs[1].HasLabel("SLOP-CANNON"), "label match is case-insensitive")
+	assert.True(t, prs[1].HasLabel("swarm-cannon"))
+	assert.True(t, prs[1].HasLabel("SWARM-CANNON"), "label match is case-insensitive")
 	assert.Nil(t, prs[2].Labels)
 	assert.True(t, prs[3].IsDraft)
 
@@ -597,7 +597,7 @@ func TestPRWatcher_Poll(t *testing.T) {
 	t.Run("says why each unmatched review bead is stale", func(t *testing.T) {
 		pwGH(t, pwShimConfig{listFile: pwTestdata(t, "pr-list.json")})
 		store := &pwStore{}
-		// #13 is still open, but it now carries the slop-cannon label, so
+		// #13 is still open, but it now carries the swarm-cannon label, so
 		// the poll skips it rather than reviewing it.
 		store.pwSeed("fx-cannon", "in_review", map[string]any{
 			beads.MetaPRNumber: 13,
@@ -621,7 +621,7 @@ func TestPRWatcher_Poll(t *testing.T) {
 		assert.Equal(t, StaleCannonPR, cannon.Reason)
 		assert.Equal(t, 13, cannon.PR.Number)
 		assert.False(t, cannon.ForeignRun)
-		assert.Equal(t, "pull request #13 is still open but is now one of slop-cannon's own, "+
+		assert.Equal(t, "pull request #13 is still open but is now one of swarm-cannon's own, "+
 			"so it is not reviewed as an external pull request", cannon.Explain())
 		assert.NotContains(t, cannon.Explain(), "no longer open")
 

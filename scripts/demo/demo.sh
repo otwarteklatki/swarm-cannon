@@ -1,5 +1,5 @@
 #!/bin/sh
-# demo.sh — the deterministic Slop Cannon demo (P8-07). `make demo` runs it.
+# demo.sh — the deterministic Swarm Cannon demo (P8-07). `make demo` runs it.
 #
 # It builds a complete throwaway machine for one run and then fires the real
 # cannon at it:
@@ -171,7 +171,7 @@ case "$1 ${2:-}" in
 	n=$((n + 1))
 	echo "$n" >"$dir/count"
 	cat >"$dir/pr-$n.md"
-	echo "https://github.com/slop-cannon/demo/pull/$n"
+	echo "https://github.com/swarm-cannon/demo/pull/$n"
 	;;
 "pr view") echo '{"state":"MERGED"}' ;;
 *)
@@ -183,8 +183,8 @@ EOF
 chmod +x "$bin/gh"
 
 # --- the configuration ------------------------------------------------------
-mkdir -p "$work/config/slop-cannon"
-cat >"$work/config/slop-cannon/config.toml" <<EOF
+mkdir -p "$work/config/swarm-cannon"
+cat >"$work/config/swarm-cannon/config.toml" <<EOF
 active_cartridge = "mock"
 ammo = 4
 safety = $safety
@@ -215,7 +215,7 @@ status=0
 "$bin/sc-demo" "$@" || status=$?
 
 if [ "$check" -eq 1 ]; then
-	log=$(find "$XDG_STATE_HOME/slop-cannon" -name events.jsonl -print 2>/dev/null | head -1)
+	log=$(find "$XDG_STATE_HOME/swarm-cannon" -name events.jsonl -print 2>/dev/null | head -1)
 	if [ -z "$log" ]; then
 		echo "demo.sh: check: the run wrote no event log" >&2
 		exit 1
@@ -252,6 +252,6 @@ fi
 
 if [ "$keep" -eq 1 ]; then
 	echo "demo.sh: repo $repo" >&2
-	echo "demo.sh: state $XDG_STATE_HOME/slop-cannon" >&2
+	echo "demo.sh: state $XDG_STATE_HOME/swarm-cannon" >&2
 fi
 exit "$status"

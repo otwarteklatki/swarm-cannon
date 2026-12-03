@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `sc` (Slop Cannon) are recorded here.
+All notable changes to `sc` (Swarm Cannon) are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
@@ -66,7 +66,7 @@ next version's entry.
   green, instead of waiting for a human: `gh pr merge --squash
   --match-head-commit`, never `--admin` or `--auto`. Every clause of the
   ownership check must hold (the bead's branch, the default branch as base,
-  the `slop-cannon` label, a marker naming this run and bead, created after
+  the `swarm-cannon` label, a marker naming this run and bead, created after
   the run started, opened by the `gh` login), and the head must be the commit
   the testers approved or a branch update the run itself asked GitHub for;
   any other commit on the branch sends the bead to `needs_human`. A head
@@ -194,6 +194,9 @@ next version's entry.
 
 ### Changed
 
+- The tool is now `swarm-cannon`: config in `~/.config/swarm-cannon`, state in
+  `~/.local/state/swarm-cannon`, per-repository folder `.swarm-cannon/`, PR
+  label `swarm-cannon`.
 - A rate limit only pauses: it no longer uses up a firing's crash retries
   or counts towards the three failed firings that park a bead, so a bead
   waits however long a cartridge (or every `dandelion` account) is limited
@@ -418,15 +421,15 @@ tag, which is phases 0 to 10 of `IMPLEMENTATION-PROGRESS.md`.
   timeout, a plan size cap, plan rejection and failure caps, and opt-in token
   and cost budgets that pause an autopilot run with a banner rather than ending
   it.
-- **Configuration**: a global `$XDG_CONFIG_HOME/slop-cannon/config.toml` and a
-  per-repository `.slop-cannon/config.toml`, merged under CLI flags, with
+- **Configuration**: a global `$XDG_CONFIG_HOME/swarm-cannon/config.toml` and a
+  per-repository `.swarm-cannon/config.toml`, merged under CLI flags, with
   `schema_version = 1` and in-memory migration on load. `sc config show` prints
   the merged result with the source of every value. Every key is documented in
   [docs/config.md](docs/config.md).
 - **Nothing of ours inside your repository** (D-23): runs, logs, prompts and
-  worktrees live under `$XDG_STATE_HOME/slop-cannon/`. `bd init` runs with
+  worktrees live under `$XDG_STATE_HOME/swarm-cannon/`. `bd init` runs with
   `--setup-exclude`, and the `.gitignore` hunk it adds is reverted when it is
-  the only change. The one committable file is `.slop-cannon/config.toml`, and
+  the only change. The one committable file is `.swarm-cannon/config.toml`, and
   only a config command creates it.
 - **`sc doctor`** and a first-run experience that check `git`, `bd` (with the
   1.2.2 version gate), `gh` and the configured cartridge CLIs, and print a
@@ -475,7 +478,7 @@ tag, which is phases 0 to 10 of `IMPLEMENTATION-PROGRESS.md`.
   `go install`.
 - The repository has no `origin` remote yet, so its owner and name — and every
   URL built from them, including the two link definitions below — are a guess
-  (`maxh213/slop-cannon`), and `v0.1.0` is deliberately not tagged. Both links
+  (`otwarteklatki/swarm-cannon`), and `v0.1.0` is deliberately not tagged. Both links
   therefore resolve to nothing as shipped. They start working when the
   repository is published under that name and the tag is pushed; if it lands
   anywhere else, they move with it, together with the defaults in
@@ -483,5 +486,5 @@ tag, which is phases 0 to 10 of `IMPLEMENTATION-PROGRESS.md`.
   [docs/releasing.md § Cutting a release](docs/releasing.md#cutting-a-release).
 
 <!-- Provisional: see "Known limitations" above — no remote, no v0.1.0 tag. -->
-[Unreleased]: https://github.com/maxh213/slop-cannon/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/maxh213/slop-cannon/releases/tag/v0.1.0
+[Unreleased]: https://github.com/otwarteklatki/swarm-cannon/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/otwarteklatki/swarm-cannon/releases/tag/v0.1.0

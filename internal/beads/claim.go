@@ -143,7 +143,7 @@ func (c *Client) Release(ctx context.Context, id domain.BeadID) (Issue, error) {
 
 // LeaseHolder returns the agent holding the bead's claim: the sc_agent
 // metadata, else the agent behind an sc:<agent-id> assignee. A bead held
-// by nobody, or by an actor that is not a slop-cannon agent, yields false.
+// by nobody, or by an actor that is not a swarm-cannon agent, yields false.
 func LeaseHolder(is Issue) (domain.AgentID, bool) {
 	if agent := is.Agent(); agent != "" {
 		return agent, true
@@ -243,7 +243,7 @@ func (r RecoverResult) IDs() []domain.BeadID {
 }
 
 // StaleLeases picks the beads of issues that RecoverStale would release:
-// status in_progress, held by a slop-cannon agent (LeaseHolder), that
+// status in_progress, held by a swarm-cannon agent (LeaseHolder), that
 // agent not alive, and the lease (LeaseTime) older than opts.MaxAge or
 // absent. Beads held by other actors are never touched. Pure; the run
 // filter is not applied here.

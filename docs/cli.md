@@ -38,7 +38,7 @@ Fire LLM agents at a repository
 
 ### Synopsis
 
-Slop Cannon (sc) fires a crew of LLM agents at a git repository: a product
+Swarm Cannon (sc) fires a crew of LLM agents at a git repository: a product
 owner plans the work as beads (bd issues), engineers implement each bead in
 its own worktree, and UX/QA/test reviewers loop feedback until every tester
 is satisfied. Run it with a repo path and watch the TUI, or add -m to start
@@ -377,9 +377,9 @@ Show, locate, or edit the configuration files
 
 Inspect and edit the two configuration files.
 
-sc reads the global config ($XDG_CONFIG_HOME/slop-cannon/config.toml, by
-default ~/.config/slop-cannon/config.toml) and the repo config
-(<repo>/.slop-cannon/config.toml) and merges them over the built-in
+sc reads the global config ($XDG_CONFIG_HOME/swarm-cannon/config.toml, by
+default ~/.config/swarm-cannon/config.toml) and the repo config
+(<repo>/.swarm-cannon/config.toml) and merges them over the built-in
 defaults: flags beat the repo file, which beats the global file (D-03).
 Cartridges live in the global file only.
 

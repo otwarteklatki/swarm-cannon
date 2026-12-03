@@ -1452,7 +1452,7 @@ func TestLifecycleLockLivesInTheStateDirNotTheRepo(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, r.Start(context.Background()))
 	require.FileExists(t, LockPath(rc.Run.StateDir))
-	require.NoFileExists(t, filepath.Join(f.Repo, ".slop-cannon", "run.lock"))
+	require.NoFileExists(t, filepath.Join(f.Repo, ".swarm-cannon", "run.lock"))
 
 	require.NoError(t, r.Stop("done"))
 	_, err = r.Wait()

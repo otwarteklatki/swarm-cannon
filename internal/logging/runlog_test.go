@@ -15,11 +15,11 @@ import (
 )
 
 func TestPathsFor(t *testing.T) {
-	p := PathsFor("/state/slop-cannon/repo/runs/r1/")
+	p := PathsFor("/state/swarm-cannon/repo/runs/r1/")
 	want := RunPaths{
-		Dir:       filepath.FromSlash("/state/slop-cannon/repo/runs/r1"),
-		Log:       filepath.FromSlash("/state/slop-cannon/repo/runs/r1/sc.log"),
-		AgentsDir: filepath.FromSlash("/state/slop-cannon/repo/runs/r1/agents"),
+		Dir:       filepath.FromSlash("/state/swarm-cannon/repo/runs/r1"),
+		Log:       filepath.FromSlash("/state/swarm-cannon/repo/runs/r1/sc.log"),
+		AgentsDir: filepath.FromSlash("/state/swarm-cannon/repo/runs/r1/agents"),
 	}
 	if p != want {
 		t.Errorf("PathsFor = %+v, want %+v", p, want)

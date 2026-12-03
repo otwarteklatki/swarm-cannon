@@ -1,4 +1,4 @@
-# Slop Cannon build targets. Run `make help` for a summary.
+# Swarm Cannon build targets. Run `make help` for a summary.
 
 SHELL := /bin/sh
 MODULE := slop-cannon

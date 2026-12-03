@@ -411,7 +411,7 @@ func joinPolicies() string {
 
 // GitGuardHeader is the second line of every generated guard. IsGitGuard
 // recognises a file by it, and RealGit skips such files.
-const GitGuardHeader = "# slop-cannon git guard (P9-22). Do not edit."
+const GitGuardHeader = "# swarm-cannon git guard (P9-22). Do not edit."
 
 // GitGuardBinary is the name the guard is installed under: it shadows the
 // real git on the agent's PATH.
@@ -477,7 +477,7 @@ var GitGuardGlobalWriters = []string{
 // the agent what the git on its PATH is and what it may do instead. Like
 // git's own hints it starts with "hint:", so the first ("fatal: …") line
 // stays the message.
-const GitGuardHint = "hint: the git on your PATH is slop-cannon's guard; it allows you to inspect this " +
+const GitGuardHint = "hint: the git on your PATH is swarm-cannon's guard; it allows you to inspect this " +
 	"worktree and to commit in it (git status, git diff, git log, git add, git commit, git rebase --continue), " +
 	"and refuses anything that could move a branch outside it. The cannon pushes and opens the pull request for you."
 
@@ -679,7 +679,7 @@ func GitGuardScript(real, wt string) string {
 	b.WriteString(GitGuardHeader + "\n")
 	b.WriteString("# Agents run git through this guard. It allows the verbs the role prompts\n")
 	b.WriteString("# ask for and refuses anything that could move a branch outside the\n")
-	b.WriteString("# agent's own worktree; slop-cannon pushes and delivers the work itself.\n")
+	b.WriteString("# agent's own worktree; swarm-cannon pushes and delivers the work itself.\n")
 	if wt != "" {
 		// pwd -P resolves symlinks, as filepath.EvalSymlinks did for wt, so
 		// the two spellings of the same directory compare equal.

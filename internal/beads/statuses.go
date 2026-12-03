@@ -122,7 +122,7 @@ func (o StatusOrigin) String() string {
 
 // StatusMap maps every status name a repository knows to its category, as
 // `bd statuses --json` reports them. A nil map still resolves the states
-// slop-cannon knows; foreign statuses then get the unknown-category
+// swarm-cannon knows; foreign statuses then get the unknown-category
 // mapping.
 type StatusMap map[string]domain.StateCategory
 

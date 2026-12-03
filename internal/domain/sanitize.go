@@ -104,7 +104,7 @@ func ControlName(r rune) string {
 // SanitizeText returns s with every rejected control character removed and
 // invalid UTF-8 dropped, keeping LF and TAB. It is the "normalise" half of
 // P0-11, for the places that must not fail — text read back out of a
-// repository slop-cannon did not create, for instance — while CheckText is
+// repository swarm-cannon did not create, for instance — while CheckText is
 // the "reject" half for text an agent has just written. A string CheckText
 // accepts is returned unchanged.
 func SanitizeText(s string) string { return sanitize(s, AllowedTextControls) }
@@ -185,7 +185,7 @@ func (b Bead) ValidateText() error {
 
 // Sanitized returns a copy of b with the control characters stripped out of
 // its prose fields rather than rejected. Use it where refusing the bead
-// would strand a run — a bead written by something other than slop-cannon,
+// would strand a run — a bead written by something other than swarm-cannon,
 // read back out of bd — and ValidateText where the text has just been
 // invented by an agent.
 func (b Bead) Sanitized() Bead {

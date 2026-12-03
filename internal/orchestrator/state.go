@@ -67,7 +67,7 @@ var (
 	// ErrForeignStatus means the bd status belongs to the target repository's
 	// own custom statuses, so the bead is none of the cannon's business even
 	// when beads.SafeState maps it onto a state the table knows (P6-12).
-	ErrForeignStatus = errors.New("orchestrator: bead carries a status slop-cannon did not register")
+	ErrForeignStatus = errors.New("orchestrator: bead carries a status swarm-cannon did not register")
 	// ErrUnknownBeadEvent means the trigger is not one of [BeadEvents].
 	ErrUnknownBeadEvent = errors.New("orchestrator: unknown bead event")
 	// ErrNoAgent means a claiming transition was applied without the agent
@@ -830,9 +830,9 @@ type ForeignStatus struct {
 // same wherever in the run it comes from.
 func (f ForeignStatus) Message() string {
 	if f.BuiltIn {
-		return fmt.Sprintf("%s is %s, which slop-cannon only reads; leaving it alone", f.Bead, f.State)
+		return fmt.Sprintf("%s is %s, which swarm-cannon only reads; leaving it alone", f.Bead, f.State)
 	}
-	return fmt.Sprintf("%s carries the status %q, which slop-cannon did not register; leaving it alone", f.Bead, f.Status)
+	return fmt.Sprintf("%s carries the status %q, which swarm-cannon did not register; leaving it alone", f.Bead, f.Status)
 }
 
 // ForeignStatusOptions configures a [ForeignStatusReporter].

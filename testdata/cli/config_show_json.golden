@@ -132,13 +132,13 @@
     "steward.visual_timeout": "default",
     "vibes": "repo"
   },
-  "global_path": "<tmp>/home/.config/slop-cannon/config.toml",
+  "global_path": "<tmp>/home/.config/swarm-cannon/config.toml",
   "global_exists": true,
   "repo_root": "<tmp>/repo",
-  "repo_path": "<tmp>/repo/.slop-cannon/config.toml",
+  "repo_path": "<tmp>/repo/.swarm-cannon/config.toml",
   "repo_exists": true,
   "warnings": [
-    "<tmp>/repo/.slop-cannon/config.toml: cartridges and active_cartridge are ignored here; they live in the global config <tmp>/home/.config/slop-cannon/config.toml (D-03)"
+    "<tmp>/repo/.swarm-cannon/config.toml: cartridges and active_cartridge are ignored here; they live in the global config <tmp>/home/.config/swarm-cannon/config.toml (D-03)"
   ],
   "entries": [
     {

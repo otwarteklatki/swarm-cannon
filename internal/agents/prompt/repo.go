@@ -25,11 +25,11 @@ const (
 
 // skippedDirs are directory names the tree summary never descends into:
 // version control, dependency and build output, editor state, and
-// slop-cannon's own bookkeeping. They tell an agent nothing about the
+// swarm-cannon's own bookkeeping. They tell an agent nothing about the
 // project and would swallow the entry budget.
 var skippedDirs = map[string]bool{
 	".git": true, ".hg": true, ".svn": true,
-	".beads": true, ".slop-cannon": true,
+	".beads": true, ".swarm-cannon": true,
 	"node_modules": true, "vendor": true, "target": true, "dist": true, "build": true,
 	".venv": true, "venv": true, "__pycache__": true, ".tox": true, ".mypy_cache": true,
 	".pytest_cache": true, ".gradle": true, ".idea": true, ".vscode": true,

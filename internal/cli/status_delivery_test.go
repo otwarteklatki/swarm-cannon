@@ -106,7 +106,7 @@ func TestStatusReportsExternalReviewProgress(t *testing.T) {
 	statusRecord(t, repo, true, delivReviewEvents()...)
 	liveInstallBeads(t, repo, &liveFakeBeads{issues: append(liveIssues(),
 		delivReviewBead("sc-8", 1, string(domain.BeadStateClosed),
-			"reviewed pull request #11: REQUEST_CHANGES (slop-cannon never merges a pull request it did not open)"),
+			"reviewed pull request #11: REQUEST_CHANGES (swarm-cannon never merges a pull request it did not open)"),
 		delivReviewBead("sc-9", 2, string(domain.BeadStateInReview), ""),
 	)})
 
@@ -242,7 +242,7 @@ func TestStatusDeliveryAndReviewsGolden(t *testing.T) {
 	statusRecord(t, repo, true, delivReviewEvents()...)
 	liveInstallBeads(t, repo, &liveFakeBeads{issues: append(liveIssues(),
 		delivReviewBead("sc-8", 1, string(domain.BeadStateClosed),
-			"reviewed pull request #11: REQUEST_CHANGES (slop-cannon never merges a pull request it did not open)"),
+			"reviewed pull request #11: REQUEST_CHANGES (swarm-cannon never merges a pull request it did not open)"),
 		delivReviewBead("sc-9", 2, string(domain.BeadStateInReview), ""),
 	)})
 

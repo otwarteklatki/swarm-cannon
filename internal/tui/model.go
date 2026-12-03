@@ -986,7 +986,7 @@ func (m Model) size() (int, int) {
 // The widest form of the line does not fit an 80-column terminal — the size
 // the golden frames and the Phase 7 exit criteria pin — so the header is
 // composed at the widest of [Model.headerVariants] that fits: what goes
-// first is what the reader can do without (the "slop-cannon" title, which
+// first is what the reader can do without (the "swarm-cannon" title, which
 // the sprite beside it already says; then the "run" label, then the finish
 // reason), and every field P7-01 requires survives to 80 columns.
 func (m Model) header(w int) string {
@@ -1015,7 +1015,7 @@ func (m Model) headerVariants() [][]string {
 	// the next run. With nothing accepted both are the run's own values, so
 	// this is the snapshot until a control key changes something.
 	total := m.controls.Ammo(m.state)
-	title := m.styles.Title.Render("slop-cannon")
+	title := m.styles.Title.Render("swarm-cannon")
 	id := m.styles.Value.Render(orDash(m.state.Run.ID.String()))
 	mode := m.styles.Value.Render(m.state.Mode().String())
 	ammo := "ammo " + m.styles.Value.Render(fmt.Sprintf("%d/%d", used, total))

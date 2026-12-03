@@ -8,17 +8,17 @@ import (
 )
 
 // BeadID is the identifier bd mints for an issue, for example "sc-68s" or the
-// hierarchical "sc-dml.1". It is opaque to slop-cannon.
+// hierarchical "sc-dml.1". It is opaque to swarm-cannon.
 type BeadID string
 
 // String returns the id as bd prints it.
 func (id BeadID) String() string { return string(id) }
 
-// BeadState is a bd status as slop-cannon understands it. Per D-07 every
+// BeadState is a bd status as swarm-cannon understands it. Per D-07 every
 // workflow state maps one to one onto a bd status: open, in_progress and
 // closed are bd built-ins; in_review … failed are custom statuses that
-// slop-cannon registers at run start. bd 1.2.2 also ships blocked, hooked,
-// deferred and pinned (Appendix A); slop-cannon never sets those, but a bead
+// swarm-cannon registers at run start. bd 1.2.2 also ships blocked, hooked,
+// deferred and pinned (Appendix A); swarm-cannon never sets those, but a bead
 // carrying one must still decode because `bd list --all`, `bd show` and
 // `bd export` return them from any repository the cannon is fired at. Use
 // Workflow to tell the two groups apart.
@@ -56,16 +56,16 @@ const (
 	BeadStateFailed BeadState = "failed"
 
 	// BeadStateBlocked is bd's built-in "blocked by a dependency" status
-	// (category wip). slop-cannon never sets it (D-07).
+	// (category wip). swarm-cannon never sets it (D-07).
 	BeadStateBlocked BeadState = "blocked"
 	// BeadStateHooked is bd's built-in "attached to an agent's hook" status
-	// (category wip). slop-cannon never sets it.
+	// (category wip). swarm-cannon never sets it.
 	BeadStateHooked BeadState = "hooked"
 	// BeadStateDeferred is bd's built-in "put on ice for later" status
-	// (category frozen). slop-cannon never sets it (D-07).
+	// (category frozen). swarm-cannon never sets it (D-07).
 	BeadStateDeferred BeadState = "deferred"
 	// BeadStatePinned is bd's built-in "stays open indefinitely" status
-	// (category frozen). slop-cannon never sets it.
+	// (category frozen). swarm-cannon never sets it.
 	BeadStatePinned BeadState = "pinned"
 )
 
@@ -124,7 +124,7 @@ func (s BeadState) Workflow() bool {
 	return false
 }
 
-// Custom reports whether s is a slop-cannon custom status, i.e. a workflow
+// Custom reports whether s is a swarm-cannon custom status, i.e. a workflow
 // state that is not one of bd's built-ins and therefore has to be registered
 // with `bd config set status.custom` (D-07).
 func (s BeadState) Custom() bool {
@@ -226,7 +226,7 @@ func (c *StateCategory) UnmarshalText(b []byte) error {
 
 // BeadType is a bd issue type. The list covers everything bd 1.2.2 returns
 // (Appendix A): the core types a person or the PO may create, plus the gate
-// and event beads bd mints itself (`bd gate create`, which slop-cannon uses
+// and event beads bd mints itself (`bd gate create`, which swarm-cannon uses
 // under D-20, and `bd set-state`). Only the Plannable types may appear in a
 // PO plan (P5-02); the run epic is created separately (D-22).
 type BeadType string
@@ -252,11 +252,11 @@ const (
 	BeadTypeStory BeadType = "story"
 	// BeadTypeMilestone is a bd core type marking a milestone.
 	BeadTypeMilestone BeadType = "milestone"
-	// BeadTypeGate is minted by `bd gate create`; slop-cannon creates one per
+	// BeadTypeGate is minted by `bd gate create`; swarm-cannon creates one per
 	// pull request with safety on (D-20).
 	BeadTypeGate BeadType = "gate"
 	// BeadTypeEvent is minted by `bd set-state` for each state-cache change;
-	// slop-cannon never creates one but may list them with --include-infra.
+	// swarm-cannon never creates one but may list them with --include-infra.
 	BeadTypeEvent BeadType = "event"
 )
 
@@ -405,7 +405,7 @@ func (p *Priority) UnmarshalJSON(data []byte) error {
 }
 
 // Bead is one unit of work: an issue in the target repository's beads
-// database, as slop-cannon sees it. The beads client (P3-02) converts bd's
+// database, as swarm-cannon sees it. The beads client (P3-02) converts bd's
 // JSON into this shape; sc_* metadata such as the round and PR are surfaced
 // as first-class fields. Bead is not a byte-for-byte image of a bd issue:
 // field names differ (state for status, type for issue_type, acceptance for

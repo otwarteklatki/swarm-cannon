@@ -368,7 +368,7 @@ func TestStateRefusesForeignMappedStatuses(t *testing.T) {
 }
 
 // TestStateTransitionStatusAcceptsOwnStatuses checks TransitionStatus is a
-// plain pass-through for the statuses slop-cannon does own, and still refuses
+// plain pass-through for the statuses swarm-cannon does own, and still refuses
 // bd's built-ins by state rather than by origin.
 func TestStateTransitionStatusAcceptsOwnStatuses(t *testing.T) {
 	t.Parallel()
@@ -1363,7 +1363,7 @@ func newForeignHarness(t *testing.T, tweak func(*ForeignStatusOptions)) (*Foreig
 	return NewForeignStatusReporter(opts), rec
 }
 
-// P6-28: a bead in a status slop-cannon did not register is reported once,
+// P6-28: a bead in a status swarm-cannon did not register is reported once,
 // however many times the run meets it, and the report is a Warning a reader
 // can find by its Source rather than by its wording.
 func TestForeignStatusReporterReportsEachBeadOnce(t *testing.T) {
@@ -1409,7 +1409,7 @@ func TestForeignStatusReporterReportsBDBuiltIns(t *testing.T) {
 	assert.True(t, first)
 	assert.Equal(t, domain.BeadStateDeferred, state)
 	require.Len(t, rec.warnings(), 1)
-	assert.Contains(t, rec.warnings()[0].Message, "sc-2 is deferred, which slop-cannon only reads")
+	assert.Contains(t, rec.warnings()[0].Message, "sc-2 is deferred, which swarm-cannon only reads")
 	require.Len(t, r.Beads(), 1)
 	assert.True(t, r.Beads()[0].BuiltIn, "a bd built-in is not a status the repository invented")
 }

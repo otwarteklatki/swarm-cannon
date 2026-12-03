@@ -346,7 +346,7 @@ func TestInitArgsAndCommandLine(t *testing.T) {
 func TestDefaultPrefix(t *testing.T) {
 	t.Parallel()
 	cases := map[string]string{
-		"/home/u/slop-cannon":  "slop-cannon",
+		"/home/u/swarm-cannon": "swarm-cannon",
 		"/home/u/my.repo":      "my_repo",
 		"/home/u/My Repo (2)/": "My_Repo_2",
 		"/home/u/repo_":        "repo",

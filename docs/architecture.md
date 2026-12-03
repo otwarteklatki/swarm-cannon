@@ -747,7 +747,7 @@ A run is resumable because almost nothing about it is in memory:
 | each bead's work in progress | `<run-dir>/wt/<bead-id>`, a git worktree on `sc/<bead-id>-<slug>` |
 
 ```
-<state-home>/slop-cannon/<repo-id>/
+<state-home>/swarm-cannon/<repo-id>/
 ├── run.lock                     one run per repository at a time
 └── runs/<run-id>/
     ├── state.json               phase, frozen config, live agents, seq

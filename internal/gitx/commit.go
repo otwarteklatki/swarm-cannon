@@ -13,10 +13,10 @@ import (
 // Fallback identity for auto-commits when git cannot determine one (no
 // user.name/user.email, no GIT_* identity variables, and no usable
 // auto-detected address). Engineers' own commits are unaffected: this only
-// applies to the leftovers commit slop-cannon makes itself.
+// applies to the leftovers commit swarm-cannon makes itself.
 const (
-	FallbackAuthorName  = "slop-cannon"
-	FallbackAuthorEmail = "slop-cannon@localhost"
+	FallbackAuthorName  = "swarm-cannon"
+	FallbackAuthorEmail = "swarm-cannon@localhost"
 )
 
 // LeftoverMessage returns the conventional commit message of an

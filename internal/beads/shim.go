@@ -46,7 +46,7 @@ import (
 
 // ShimHeader is the second line of every generated shim. IsShim recognises a
 // file by it, and RealBD skips such files when resolving the genuine binary.
-const ShimHeader = "# slop-cannon read-only bd shim (P3-09). Do not edit."
+const ShimHeader = "# swarm-cannon read-only bd shim (P3-09). Do not edit."
 
 // ReadOnlyMessage is bd's refusal text for op, which the shim reproduces
 // for the commands it refuses itself: "operation 'update' is not allowed in
@@ -123,14 +123,14 @@ const ReadOnlyFlag = "--readonly"
 // ShimOverrideHint is the second stderr line the shim prints when it
 // refuses a --readonly argument, so an agent understands why. Only the
 // first ("Error: …") line is what StderrMessage reads.
-const ShimOverrideHint = "hint: the bd on your PATH is slop-cannon's read-only shim; " +
+const ShimOverrideHint = "hint: the bd on your PATH is swarm-cannon's read-only shim; " +
 	"it always runs bd with --readonly and refuses a --readonly argument of your own."
 
 // ShimDeniedHint is the second stderr line the shim prints when it refuses
 // a command that is not in ShimAllowed, telling the agent what it may run
 // instead. Like ShimOverrideHint it starts with "hint:", so StderrMessage
 // still reports the "Error: …" line above it.
-const ShimDeniedHint = "hint: the bd on your PATH is slop-cannon's read-only shim; " +
+const ShimDeniedHint = "hint: the bd on your PATH is swarm-cannon's read-only shim; " +
 	"it allows reads only (bd ready, bd show <id>, bd list, bd blocked, bd dep list <id>, " +
 	"bd comments <id>, bd config get <key>). The cannon records your results for you."
 

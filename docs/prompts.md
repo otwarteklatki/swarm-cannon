@@ -232,8 +232,8 @@ it?" is a `cat` rather than a guess:
 <state-dir>/runs/<run-id>/prompts/<agent-id>.md
 ```
 
-`<state-dir>` is `$XDG_STATE_HOME/slop-cannon/<repo-id>/` (default
-`~/.local/state/slop-cannon/…`). **Nothing of ours is ever written inside the
+`<state-dir>` is `$XDG_STATE_HOME/swarm-cannon/<repo-id>/` (default
+`~/.local/state/swarm-cannon/…`). **Nothing of ours is ever written inside the
 target repository** (D-23) — not the prompts, not the logs, not the
 worktrees — so a run leaves no dirty tree, no `.gitignore` edits and no
 nested worktrees for your own tools to trip over. The rest of a run

@@ -48,7 +48,7 @@ sc vibes --add vibes.md
 sc rules --add rules.md
 sc safety off`
 
-const rootLong = `Slop Cannon (sc) fires a crew of LLM agents at a git repository: a product
+const rootLong = `Swarm Cannon (sc) fires a crew of LLM agents at a git repository: a product
 owner plans the work as beads (bd issues), engineers implement each bead in
 its own worktree, and UX/QA/test reviewers loop feedback until every tester
 is satisfied. Run it with a repo path and watch the TUI, or add -m to start

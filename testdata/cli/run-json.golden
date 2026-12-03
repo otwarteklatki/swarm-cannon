@@ -153,10 +153,10 @@
       "steward.visual_timeout": "default",
       "vibes": "default"
     },
-    "global_path": "<tmp>/home/.config/slop-cannon/config.toml",
+    "global_path": "<tmp>/home/.config/swarm-cannon/config.toml",
     "global_exists": true,
     "repo_root": "<tmp>/repo",
-    "repo_path": "<tmp>/repo/.slop-cannon/config.toml",
+    "repo_path": "<tmp>/repo/.swarm-cannon/config.toml",
     "repo_exists": false
   }
 }

@@ -58,9 +58,9 @@ type ConfigEdit struct {
 
 const configLong = `Inspect and edit the two configuration files.
 
-sc reads the global config ($XDG_CONFIG_HOME/slop-cannon/config.toml, by
-default ~/.config/slop-cannon/config.toml) and the repo config
-(<repo>/.slop-cannon/config.toml) and merges them over the built-in
+sc reads the global config ($XDG_CONFIG_HOME/swarm-cannon/config.toml, by
+default ~/.config/swarm-cannon/config.toml) and the repo config
+(<repo>/.swarm-cannon/config.toml) and merges them over the built-in
 defaults: flags beat the repo file, which beats the global file (D-03).
 Cartridges live in the global file only.
 

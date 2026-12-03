@@ -110,7 +110,7 @@ func TestInspectGHAllowsOnlyWhatADeliveryDoes(t *testing.T) {
 
 	assert.Empty(t, gitguard.InspectGH([]string{"pr", "list", "--head", "sc/fx-1", "--json", "number"}))
 	assert.Empty(t, gitguard.InspectGH([]string{"pr", "review", "12", "--request-changes", "--body-file", "-"}))
-	assert.Empty(t, gitguard.InspectGH([]string{"label", "create", "slop-cannon", "--force"}))
+	assert.Empty(t, gitguard.InspectGH([]string{"label", "create", "swarm-cannon", "--force"}))
 
 	for _, tc := range []struct {
 		args []string
