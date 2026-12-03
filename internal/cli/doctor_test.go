@@ -13,9 +13,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
 // doctorEnv isolates the test from the machine: HOME and the XDG dirs point

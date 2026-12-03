@@ -14,10 +14,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
 )
 
 // Tests for the run-level round that follows P8-14: the graph events the

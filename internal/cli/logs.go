@@ -16,9 +16,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // `sc logs` (P8-05). The run directory holds one log per agent beside the

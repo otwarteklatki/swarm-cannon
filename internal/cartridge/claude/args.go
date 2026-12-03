@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // Flags of the Claude Code CLI the adapter relies on. Every one was verified

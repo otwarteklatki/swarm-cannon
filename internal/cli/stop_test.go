@@ -14,9 +14,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
 )
 
 // Tests for `sc stop` (P9-24). D-18 names it as one of the three ways a run

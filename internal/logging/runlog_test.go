@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 func TestPathsFor(t *testing.T) {

@@ -3,10 +3,10 @@ package cli
 import (
 	"context"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/gitx"
-	"slop-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
 )
 
 // The secrets filter on the external pull request path (P9-05, D-11).

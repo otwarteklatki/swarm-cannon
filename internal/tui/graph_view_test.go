@@ -12,9 +12,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 // gvGoldenDir is where the graph view's golden frames live.

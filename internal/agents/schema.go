@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"slop-cannon/internal/cartridge/structured"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // schemaFiles holds the JSON Schema (draft 2020-12) for every structured

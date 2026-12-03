@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/cli"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/cli"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
 )
 
 // canaryReport is an audit of the fixture that passes every condition, with

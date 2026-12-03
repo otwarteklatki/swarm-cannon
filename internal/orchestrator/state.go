@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // This file is the D-07 bead state machine (P6-03, P6-12).

@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"time"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/gitx"
-	"slop-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
 )
 
 // External pull request review, from the command line's side (P8-04, D-11).

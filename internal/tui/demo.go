@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // Default pacing and shape of the scripted demo run.

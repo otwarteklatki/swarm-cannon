@@ -119,6 +119,7 @@ func TestVersionPrintsInjectedValues(t *testing.T) {
 func TestVersionLdflagsMatchMakefile(t *testing.T) {
 	mk, err := os.ReadFile("../../Makefile")
 	require.NoError(t, err)
+	require.Contains(t, string(mk), "MODULE := github.com/otwarteklatki/swarm-cannon\n", "Makefile MODULE no longer matches go.mod")
 	for _, name := range []string{"Version", "Commit", "Date"} {
 		flag := "-X $(MODULE)/internal/cli." + name + "="
 		require.Contains(t, string(mk), flag, "Makefile LDFLAGS no longer injects cli.%s", name)
@@ -134,7 +135,7 @@ func TestVersionLdflagsMatchGoreleaser(t *testing.T) {
 	gr, err := os.ReadFile("../../.goreleaser.yaml")
 	require.NoError(t, err)
 	for _, name := range []string{"Version", "Commit", "Date"} {
-		flag := "-X slop-cannon/internal/cli." + name + "="
+		flag := "-X github.com/otwarteklatki/swarm-cannon/internal/cli." + name + "="
 		require.Contains(t, string(gr), flag, ".goreleaser.yaml no longer injects cli.%s", name)
 	}
 	// The variables the flags name must exist with the type -X can set.

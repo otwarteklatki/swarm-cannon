@@ -11,17 +11,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/agy"
-	"slop-cannon/internal/cartridge/codex"
-	"slop-cannon/internal/cartridge/grok"
-	"slop-cannon/internal/cartridge/hermes"
-	"slop-cannon/internal/cartridge/junie"
-	"slop-cannon/internal/cartridge/kilo"
-	"slop-cannon/internal/cartridge/kimi"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/agy"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/codex"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/grok"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/hermes"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/junie"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/kilo"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/kimi"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
 type fakeDriver struct {

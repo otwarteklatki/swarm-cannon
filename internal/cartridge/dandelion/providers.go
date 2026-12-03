@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // Driver says which of sc's adapters can launch a dandelion account.

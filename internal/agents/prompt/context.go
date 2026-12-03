@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // BeadContext is the bead an agent owns for this firing, plus where its

@@ -13,8 +13,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 // P7-01 — the chrome at the size the TUI is specified in.

@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // PRSettler settles, on a run with safety off, the pull request a bead was

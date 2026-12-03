@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // syncBuffer is a bytes.Buffer safe for use from several goroutines.

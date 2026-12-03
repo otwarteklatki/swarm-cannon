@@ -22,9 +22,9 @@ import (
 	"slices"
 	"strings"
 
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
 )
 
 // ArchDocPath is the document these blocks live in, relative to the

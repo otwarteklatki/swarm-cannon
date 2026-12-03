@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // followPoll keeps the follower tests quick without busy-looping.

@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Graph is an in-memory model of a set of beads and their `blocks`

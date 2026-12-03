@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/orchestrator"
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 // `sc watch`: the run TUI, attached to a run another process is firing.

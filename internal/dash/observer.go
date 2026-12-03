@@ -8,10 +8,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/orchestrator"
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 // Observer owns the event-log and launch-log followers and the folded tui.State.

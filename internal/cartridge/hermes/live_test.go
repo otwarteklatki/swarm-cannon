@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/conformance"
-	"slop-cannon/internal/cartridge/structured"
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/conformance"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // These tests are opt-in because they use the configured Nous account and

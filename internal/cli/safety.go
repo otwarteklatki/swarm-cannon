@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // SafetyResult is the --json shape of `sc safety`: the value, what it means

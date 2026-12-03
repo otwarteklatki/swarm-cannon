@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 func TestMarshalUnmarshalRoundTripEveryKind(t *testing.T) {

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"unicode"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // WorktreesDirName is the subdirectory of a run directory that holds one

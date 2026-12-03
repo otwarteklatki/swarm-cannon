@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 func TestLogEvent(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Fallback identity for auto-commits when git cannot determine one (no

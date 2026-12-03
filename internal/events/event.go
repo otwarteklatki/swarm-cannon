@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // ErrUnknownKind is wrapped by every failure to resolve a [Kind], whether it

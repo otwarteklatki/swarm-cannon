@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // Typed errors a Client call can return, matched with errors.Is. They are

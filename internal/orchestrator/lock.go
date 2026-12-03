@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // One run per repository (P9-04).

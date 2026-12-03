@@ -37,9 +37,9 @@ builds:
     # internal/cli/version.go (P1-10): renaming a variable breaks both.
     ldflags:
       - -s -w
-      - -X slop-cannon/internal/cli.Version={{ if .IsSnapshot }}{{ .Version }}{{ else }}{{ .Tag }}{{ end }}
-      - -X slop-cannon/internal/cli.Commit={{ .ShortCommit }}
-      - -X slop-cannon/internal/cli.Date={{ .CommitDate }}
+      - -X github.com/otwarteklatki/swarm-cannon/internal/cli.Version={{ if .IsSnapshot }}{{ .Version }}{{ else }}{{ .Tag }}{{ end }}
+      - -X github.com/otwarteklatki/swarm-cannon/internal/cli.Commit={{ .ShortCommit }}
+      - -X github.com/otwarteklatki/swarm-cannon/internal/cli.Date={{ .CommitDate }}
     # Reproducible builds: stamp archives and binaries with the commit time
     # rather than the wall clock, so re-running the release is byte-identical.
     mod_timestamp: "{{ .CommitTimestamp }}"
@@ -124,9 +124,7 @@ release:
     curl -fsSL https://raw.githubusercontent.com/{{ envOrDefault "SC_REPO_OWNER" "maxh213" }}/{{ envOrDefault "SC_REPO_NAME" "slop-cannon" }}/{{ .Tag }}/install.sh | sh
     ```
 
-    The Go module path is `slop-cannon`, not a URL, so no module proxy can
-    resolve it and `go install` cannot be used. To build from source, clone the
-    repository at this tag instead:
+    To build from source instead, clone the repository at this tag:
 
     ```sh
     git clone https://github.com/{{ envOrDefault "SC_REPO_OWNER" "maxh213" }}/{{ envOrDefault "SC_REPO_NAME" "slop-cannon" }}.git

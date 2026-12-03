@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // Duration is a time.Duration that reads and writes as a Go duration string

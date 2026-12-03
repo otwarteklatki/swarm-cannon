@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // TestSafeTextScrubsThenRedacts: the order matters. A cartridge that writes

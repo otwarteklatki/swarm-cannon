@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // InitFlags are the `bd init` flags D-13 mandates, verified against bd

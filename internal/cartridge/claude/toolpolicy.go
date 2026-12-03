@@ -3,9 +3,9 @@ package claude
 import (
 	"fmt"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // This file is P5-11: the adapter answers for its own tool-policy

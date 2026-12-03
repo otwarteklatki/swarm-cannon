@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Dolt backend modes as `bd context --json` and .beads/metadata.json report

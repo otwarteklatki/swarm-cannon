@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // ToolPolicy says what an agent may do to the working directory. Adapters map

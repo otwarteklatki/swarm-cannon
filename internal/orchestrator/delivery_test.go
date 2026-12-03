@@ -13,13 +13,13 @@ import (
 	"testing"
 	"time"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
-	"slop-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
 // deliveryClock is the fixed instant every delivery test stamps its events
@@ -804,7 +804,7 @@ func TestDelivererUnmeasurableResolutionIsReviewedAgain(t *testing.T) {
 // round, with the output as the qa item's detail.
 func TestDelivererCheckFailureIsAQAChangeRequest(t *testing.T) {
 	t.Parallel()
-	check := &gitx.CheckResult{Command: "make check", ExitCode: 2, Output: "FAIL\tslop-cannon/internal/x\n"}
+	check := &gitx.CheckResult{Command: "make check", ExitCode: 2, Output: "FAIL\tgithub.com/otwarteklatki/swarm-cannon/internal/x\n"}
 	h := newDeliveryHarness(t, false, func(o *DeliveryOptions, h *deliveryHarness) {
 		o.CheckCommand = "make check"
 		h.merge.errs = []error{&gitx.DeliveryError{
