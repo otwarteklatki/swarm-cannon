@@ -60,7 +60,7 @@ update-golden-tui: ## Regenerate only the TUI frames in testdata/tui/*.golden (P
 	UPDATE_GOLDEN=1 go test -count=1 ./internal/tui/...
 
 check-golden: ## Fail if any golden file or generated doc is stale (regenerates in place; run it on a clean tree)
-	@UPDATE_GOLDEN=1 go test -count=1 ./... >/dev/null
+	@out="$$(UPDATE_GOLDEN=1 go test -count=1 ./... 2>&1)" || { printf '%s\n' "$$out"; exit 1; }
 	@stale="$$(git status --porcelain -- '*.golden' '*.golden.*' '*.expected' docs/cli.md docs/architecture.md)"; \
 	if [ -n "$$stale" ]; then \
 		echo "golden files are out of date; run 'make update-golden' and commit the result:"; \
