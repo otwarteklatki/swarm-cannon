@@ -61,7 +61,7 @@ import (
 //  1. `gh repo create sc-prreview-demo --private --clone`, commit something
 //     on the default branch and push it.
 //  2. From a second branch, open a pull request whose head branch does NOT
-//     start with "sc/" and which carries no "slop-cannon" label — those two
+//     start with "sc/" and which carries no "swarm-cannon" label — those two
 //     are how the watcher recognises the cannon's own work (D-11), and a
 //     pull request carrying either is skipped rather than reviewed.
 //  3. Fire the cannon at the clone with `--review-prs` (its default) and a
@@ -84,7 +84,7 @@ import (
 //     (closed, or needs_human under [StaleReviewNeedsHuman]) and no review
 //     is posted on a pull request that is no longer open. The reason bd
 //     records is the watcher's own ([gitx.StaleReview.Explain]), so add the
-//     "slop-cannon" label to the pull request instead of closing it and the
+//     "swarm-cannon" label to the pull request instead of closing it and the
 //     bead is settled saying the pull request is now one of the cannon's
 //     own rather than claiming it has gone.
 
@@ -390,7 +390,7 @@ func (c *PRWorktreeCheckout) detach(ctx context.Context, repo *gitx.Repo, bead d
 	if name != gitx.BranchName(bead) {
 		// Not the branch we minted: somebody put this worktree somewhere
 		// else, and moving their branch is not ours to do.
-		c.log.WarnContext(ctx, "the review worktree is on a branch slop-cannon did not create; leaving it alone",
+		c.log.WarnContext(ctx, "the review worktree is on a branch swarm-cannon did not create; leaving it alone",
 			slog.Int("pr", pr.Number), slog.String("branch", name))
 		return
 	}
@@ -1027,7 +1027,7 @@ func prReviewNotes(pr gitx.PullRequest) []string {
 		fmt.Sprintf("this is external pull request #%d, opened by somebody else (%s)", pr.Number, prAuthor(pr)),
 		"the worktree holds the pull request's head: read it, never change it",
 		"your verdict is consolidated with the other lenses' into one review posted with gh; " +
-			"slop-cannon never merges a pull request it did not open",
+			"swarm-cannon never merges a pull request it did not open",
 	}
 	if pr.URL != "" {
 		notes = append(notes, "pull request: "+pr.URL)
@@ -1203,7 +1203,7 @@ func (r *PRReview) post(ctx context.Context, id domain.BeadID) {
 	r.log.Info("posted a review on an external pull request",
 		slog.String("bead", id.String()), slog.Int("pr", pr.Number), slog.String("event", string(review.Event)))
 
-	reason := fmt.Sprintf("reviewed pull request #%d: %s (slop-cannon never merges a pull request it did not open)",
+	reason := fmt.Sprintf("reviewed pull request #%d: %s (swarm-cannon never merges a pull request it did not open)",
 		pr.Number, review.Event)
 	r.close(ctx, bead, reason)
 }

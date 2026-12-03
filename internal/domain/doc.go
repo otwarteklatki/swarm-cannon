@@ -1,5 +1,5 @@
 // Package domain holds the shared, dependency-free types that every other
-// slop-cannon package builds on.
+// swarm-cannon package builds on.
 //
 // The package is organised around the vocabulary of the README and the
 // decisions recorded in IMPLEMENTATION-PROGRESS.md:

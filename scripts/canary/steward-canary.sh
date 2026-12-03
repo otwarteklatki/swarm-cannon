@@ -82,7 +82,7 @@ else
 fi
 bin=$work/bin
 repo=$work/repo
-mkdir -p "$bin" "$work/config/slop-cannon" "$work/state"
+mkdir -p "$bin" "$work/config/swarm-cannon" "$work/state"
 
 # --- the binaries (built into the temporary directory, never installed) ----
 echo "steward-canary: building sc, the fixture's server and the checker" >&2
@@ -102,8 +102,8 @@ export GIT_CONFIG_NOSYSTEM GIT_CONFIG_GLOBAL GIT_TERMINAL_PROMPT
 export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 cp -R "$root/testdata/ux-fixture" "$repo"
-mkdir -p "$repo/.slop-cannon"
-cat >"$repo/.slop-cannon/config.toml" <<EOF
+mkdir -p "$repo/.swarm-cannon"
+cat >"$repo/.swarm-cannon/config.toml" <<EOF
 [steward]
 enabled = true
 serve_command = '$bin/ux-fixture-serve'
@@ -115,7 +115,7 @@ git -C "$repo" add -A
 git -C "$repo" commit -q -m "The UX fixture"
 
 # --- sc's own configuration: throwaway, and only the steward's cartridge ----
-cat >"$work/config/slop-cannon/config.toml" <<EOF
+cat >"$work/config/swarm-cannon/config.toml" <<EOF
 active_cartridge = "claude"
 
 [cartridges.claude]
@@ -149,7 +149,7 @@ fi
 
 status=0
 "$bin/stewardcheck" audit "$work/audit.json" || status=$?
-dir=$(find "$work/state/slop-cannon" -type d -path '*/audits/*' -name shots -print 2>/dev/null | head -1)
+dir=$(find "$work/state/swarm-cannon" -type d -path '*/audits/*' -name shots -print 2>/dev/null | head -1)
 if [ -n "$dir" ]; then
 	echo "steward-canary: the audit and its screenshots: $(dirname "$dir")" >&2
 fi

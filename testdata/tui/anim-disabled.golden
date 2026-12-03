@@ -1,5 +1,5 @@
 frame 000  active 0  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 Agents  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client

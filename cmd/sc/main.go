@@ -1,4 +1,4 @@
-// Command sc is the Slop Cannon CLI/TUI entry point.
+// Command sc is the Swarm Cannon CLI/TUI entry point.
 package main
 
 import (

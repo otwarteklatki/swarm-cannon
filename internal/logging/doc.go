@@ -1,4 +1,4 @@
-// Package logging configures slog for slop-cannon: text output for
+// Package logging configures slog for swarm-cannon: text output for
 // terminals, JSON output for files, per-run and per-agent log files, and a
 // redaction hook that keeps credentials out of every line (P0-07).
 //

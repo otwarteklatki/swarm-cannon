@@ -9,11 +9,11 @@ import (
 	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
-// Labels slop-cannon attaches to beads (D-06). Labels are only used for
+// Labels swarm-cannon attaches to beads (D-06). Labels are only used for
 // cheap filtering (`bd list -l`); everything that matters lives in the
 // status and the sc_* metadata.
 const (
-	// LabelPrefix starts every slop-cannon label.
+	// LabelPrefix starts every swarm-cannon label.
 	LabelPrefix = "sc:"
 	// LabelExternalPR marks a review bead the cannon created for a pull
 	// request it did not open (D-11).
@@ -53,7 +53,7 @@ func ParseRoleLabel(label string) (domain.Role, bool) {
 	return role, true
 }
 
-// IsSCLabel reports whether label belongs to slop-cannon (`sc:` prefix).
+// IsSCLabel reports whether label belongs to swarm-cannon (`sc:` prefix).
 func IsSCLabel(label string) bool { return strings.HasPrefix(label, LabelPrefix) }
 
 // ActorFor returns the bd actor an agent writes as: `sc:<agent-id>`

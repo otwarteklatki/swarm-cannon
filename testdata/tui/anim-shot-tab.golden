@@ -1,5 +1,5 @@
 frame 000  active 1  queued 0  recoil 2  flash 0
-▄█▶✸  ◆slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▶✸  ◆swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 Agents  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -11,7 +11,7 @@ frame 000  active 1  queued 0  recoil 2  flash 0
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 003  active 1  queued 0  recoil 1  flash -1
-▄█▓▶   ·lop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓▶   ·warm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph•◆2 Agents  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -23,7 +23,7 @@ frame 003  active 1  queued 0  recoil 1  flash -1
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 006  active 1  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  · Agents  3 Feedback  4 PRs  5 Log 
 ──────────•◆────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -35,7 +35,7 @@ frame 006  active 1  queued 0  recoil 0  flash -1
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 009  active 1  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 ·gents  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -47,7 +47,7 @@ frame 009  active 1  queued 0  recoil 0  flash -1
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 012  active 1  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 A·ents  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -59,7 +59,7 @@ frame 012  active 1  queued 0  recoil 0  flash -1
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 015  active 1  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 A·•nts  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -71,7 +71,7 @@ frame 015  active 1  queued 0  recoil 0  flash -1
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 018  active 1  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 Ag·nts  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -83,7 +83,7 @@ frame 018  active 1  queued 0  recoil 0  flash -1
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 021  active 1  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 Ag·nts  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -95,7 +95,7 @@ frame 021  active 1  queued 0  recoil 0  flash -1
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 024  active 1  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 Ag·nts  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client
@@ -107,7 +107,7 @@ frame 024  active 1  queued 0  recoil 0  flash -1
 tab next view · ↑/k up · ↓/j down · ? help · q stop
 
 frame 027  active 1  queued 0  recoil 0  flash -1
-▄█▓═▶  slop-cannon · run sc-anim-0001 · brief · ammo 2/4
+▄█▓═▶  swarm-cannon · run sc-anim-0001 · brief · ammo 2/4
  1 Graph  2 Ag·nts  3 Feedback  4 PRs  5 Log 
 ────────────────────────────────────────────────────────────────
   sc-1a2b  in_progress  Add retry to the HTTP client

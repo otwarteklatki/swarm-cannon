@@ -6,6 +6,6 @@ Nothing the run wrote lives inside the repository; this is where it all went:
   prompts     /state/runs/20260101-120000-abcd/prompts
   events      /state/runs/20260101-120000-abcd/events.jsonl
   worktrees   /state/runs/20260101-120000-abcd/wt
-  config      /config/slop-cannon/config.toml
+  config      /config/swarm-cannon/config.toml
 
 Read this run back at any time with: sc status --repo /repo

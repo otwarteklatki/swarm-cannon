@@ -1161,7 +1161,7 @@ func TestGatePollerRefusesForeignAndNonWorkflowBeads(t *testing.T) {
 		assert.Empty(t, h.BD.Closed)
 		require.Len(t, h.Rec.warnings(), 1)
 		assert.Equal(t, SourceForeignStatus, h.Rec.warnings()[0].Source)
-		assert.Contains(t, h.Rec.warnings()[0].Message, "which slop-cannon only reads")
+		assert.Contains(t, h.Rec.warnings()[0].Message, "which swarm-cannon only reads")
 		assert.Equal(t, 1, h.P.Stats().Foreign)
 	})
 }
@@ -1985,7 +1985,7 @@ func TestRunVitalsShowsAStuckClose(t *testing.T) {
 func TestRunVitalsShowsTheBeadsLeftAlone(t *testing.T) {
 	t.Parallel()
 	assert.Empty(t, RunVitals{At: vitalsAt}.ForeignLine())
-	assert.Equal(t, "beads: 1 left alone, in a status slop-cannon did not register",
+	assert.Equal(t, "beads: 1 left alone, in a status swarm-cannon did not register",
 		RunVitals{At: vitalsAt, Foreign: 1}.ForeignLine())
 	assert.Contains(t, RunVitals{At: vitalsAt, Foreign: 4}.ForeignLine(), "4 left alone")
 

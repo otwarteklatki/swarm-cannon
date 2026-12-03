@@ -31,7 +31,7 @@ func ConfigContent(spec cartridge.RunSpec) (string, error) {
 	}
 	content, err := json.Marshal(generatedConfig{Agent: map[string]generatedAgent{
 		"sc": {
-			Description: "Slop Cannon unattended agent",
+			Description: "Swarm Cannon unattended agent",
 			Mode:        "primary",
 			Steps:       spec.MaxTurns,
 			Permission:  permission,

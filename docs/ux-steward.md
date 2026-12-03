@@ -183,7 +183,7 @@ With `steward.visual_review` on (the default), in every run mode:
 
 Each accepted audit's `rules` replace the stored set, atomically, at
 `<repo-state-dir>/ux/placement-rules.json` (the repository's state
-directory, `<state-home>/slop-cannon/<repo-id>/`). They are cleaned like a
+directory, `<state-home>/swarm-cannon/<repo-id>/`). They are cleaned like a
 signals reading (control characters dropped, secrets masked) and bounded:
 at most 40 rules, each at most 300 characters, the set at most 8 KiB. An
 audit over a bound is rejected like any other invalid audit; an empty set is
@@ -206,7 +206,7 @@ A second project wiring a real app to the steward implements exactly this.
 
 ### Config
 
-Everything lives under `[steward]` in `<repo>/.slop-cannon/config.toml` (or
+Everything lives under `[steward]` in `<repo>/.swarm-cannon/config.toml` (or
 the global file); [config.md](config.md#the-ux-steward-steward) lists every
 key with its default. The keys are effective configuration: re-read on
 `--resume`, not frozen with the run, and list keys are replaced by the
@@ -303,7 +303,7 @@ A Phoenix app whose demo data comes from a seed script, served by a small
 wrapper script in the repository:
 
 ```toml
-# <repo>/.slop-cannon/config.toml
+# <repo>/.swarm-cannon/config.toml
 [steward]
 enabled = true
 serve_command = "bin/ux-serve"

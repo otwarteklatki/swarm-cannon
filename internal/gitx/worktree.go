@@ -18,7 +18,7 @@ import (
 // linked worktree per bead (D-23): <state-dir>/runs/<run-id>/wt/<bead-id>.
 const WorktreesDirName = "wt"
 
-// BranchPrefix is the namespace of every branch slop-cannon creates.
+// BranchPrefix is the namespace of every branch swarm-cannon creates.
 const BranchPrefix = "sc/"
 
 // MaxSlugLen caps the title slug appended to a branch name.

@@ -1,6 +1,6 @@
 # Agent output schemas
 
-Every slop-cannon agent ends its reply with one fenced ` ```sc-result ` block
+Every swarm-cannon agent ends its reply with one fenced ` ```sc-result ` block
 containing a single JSON object. This directory publishes the JSON Schema
 (draft 2020-12) each of those objects must satisfy, plus worked examples.
 

@@ -633,7 +633,8 @@ func TestGoldenFramesMatchTheProgram(t *testing.T) {
 // a temporary directory: with UPDATE_GOLDEN set the helper writes what it
 // was given, and the file it wrote then compares equal.
 func TestGoldenHelperRewritesTheFileWhenAsked(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "frame-example.golden")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "frame-example.golden")
 
 	t.Setenv("UPDATE_GOLDEN", "1")
 	gfCompare(t, path, "first\nsecond\n")
@@ -641,8 +642,26 @@ func TestGoldenHelperRewritesTheFileWhenAsked(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "first\nsecond\n", string(body))
 
-	t.Setenv("UPDATE_GOLDEN", "")
+	// Identical content leaves the existing file untouched so parallel readers
+	// under UPDATE_GOLDEN never see a truncated or needlessly replaced golden.
+	infoBefore, err := os.Stat(path)
+	require.NoError(t, err)
 	gfCompare(t, path, "first\nsecond\n")
+	infoAfter, err := os.Stat(path)
+	require.NoError(t, err)
+	require.True(t, os.SameFile(infoBefore, infoAfter), "unchanged golden should not be replaced")
+
+	// Changed content atomically replaces the file with no leftover temp files.
+	gfCompare(t, path, "first\nupdated\n")
+	body, err = os.ReadFile(path) //nolint:gosec // a temporary test path
+	require.NoError(t, err)
+	require.Equal(t, "first\nupdated\n", string(body))
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+
+	t.Setenv("UPDATE_GOLDEN", "")
+	gfCompare(t, path, "first\nupdated\n")
 }
 
 // size returns the terminal the scenario renders in.
@@ -788,13 +807,42 @@ func gfGolden(t *testing.T, name, got string) {
 func gfCompare(t *testing.T, path, got string) {
 	t.Helper()
 	if os.Getenv("UPDATE_GOLDEN") != "" {
-		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, os.WriteFile(path, []byte(got), 0o644)) //nolint:gosec // goldens are readable fixtures
+		if want, err := os.ReadFile(path); err == nil && string(want) == got { //nolint:gosec // a test-owned path
+			return
+		}
+		gfWriteAtomic(t, path, []byte(got))
 		return
 	}
 	want, err := os.ReadFile(path) //nolint:gosec // a test-owned path
 	require.NoError(t, err, "missing golden %s; run `make update-golden-tui`", path)
 	require.Equal(t, string(want), got, "frame differs from %s; run `make update-golden-tui` if the change is intended", path)
+}
+
+// gfWriteAtomic writes data via a sibling temp file and rename so parallel
+// readers (TestGoldenFrameFilesAreReadable, TestGoldenFramesMatchTheProgram,
+// TestGoldenFramesSurviveEastAsianWidth) never observe a truncated golden
+// during UPDATE_GOLDEN=1.
+func gfWriteAtomic(t *testing.T, path string, data []byte) {
+	t.Helper()
+	dir := filepath.Dir(path)
+	require.NoError(t, os.MkdirAll(dir, 0o755))
+	// Omit ".golden" from the temp name so *.golden globs and gfRepoGoldens ignore it.
+	tmp, err := os.CreateTemp(dir, ".tmp-*")
+	require.NoError(t, err)
+	tmpName := tmp.Name()
+	renamed := false
+	defer func() {
+		if !renamed {
+			_ = tmp.Close()
+			_ = os.Remove(tmpName)
+		}
+	}()
+	require.NoError(t, tmp.Chmod(0o644))
+	_, err = tmp.Write(data)
+	require.NoError(t, err)
+	require.NoError(t, tmp.Close())
+	require.NoError(t, os.Rename(tmpName, path))
+	renamed = true
 }
 
 // gfLoad reads a golden frame, failing the test when it is missing.

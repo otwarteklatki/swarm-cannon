@@ -15,9 +15,9 @@ type Scope string
 
 // The two config scopes.
 const (
-	// ScopeGlobal is $XDG_CONFIG_HOME/slop-cannon/config.toml.
+	// ScopeGlobal is $XDG_CONFIG_HOME/swarm-cannon/config.toml.
 	ScopeGlobal Scope = "global"
-	// ScopeRepo is <repo>/.slop-cannon/config.toml.
+	// ScopeRepo is <repo>/.swarm-cannon/config.toml.
 	ScopeRepo Scope = "repo"
 )
 
@@ -60,10 +60,10 @@ func Home() string { return xdgDir("XDG_CONFIG_HOME", ".config") }
 // StateHome is $XDG_STATE_HOME or ~/.local/state.
 func StateHome() string { return xdgDir("XDG_STATE_HOME", filepath.Join(".local", "state")) }
 
-// GlobalPath is the global config file: <Home>/slop-cannon/config.toml.
+// GlobalPath is the global config file: <Home>/swarm-cannon/config.toml.
 func GlobalPath() string { return filepath.Join(Home(), AppName, FileName) }
 
-// RepoConfigPath is the repo config file: <repoRoot>/.slop-cannon/config.toml.
+// RepoConfigPath is the repo config file: <repoRoot>/.swarm-cannon/config.toml.
 func RepoConfigPath(repoRoot string) string {
 	return filepath.Join(repoRoot, RepoDirName, FileName)
 }
@@ -187,7 +187,7 @@ func gitDirPointer(gitFile string) (string, bool) {
 }
 
 // StateDir is where everything sc keeps for one repository lives (D-23):
-// <StateHome>/slop-cannon/<RepoID>/. Runs go in RunDir below it; nothing is
+// <StateHome>/swarm-cannon/<RepoID>/. Runs go in RunDir below it; nothing is
 // created here.
 func StateDir(repoPath string) string {
 	return filepath.Join(StateHome(), AppName, RepoID(repoPath))

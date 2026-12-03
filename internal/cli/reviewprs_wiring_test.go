@@ -84,7 +84,7 @@ case "$1 $2" in
     cat > "$SC_FAKEBIN_DIR/review.$SC_FAKEBIN_SEQ"
     ;;
   "pr merge")
-    echo "gh shim: slop-cannon must never merge a pull request" >&2
+    echo "gh shim: swarm-cannon must never merge a pull request" >&2
     touch "$SC_FAKEBIN_DIR/merged"
     exit 1
     ;;
@@ -174,7 +174,7 @@ func prwListAfterFirstPoll(t *testing.T, gh *testutil.Shim, payload []byte) {
 
 // prwSetPollInterval adds `pr_poll_interval` to the run's global
 // configuration. It goes in the global file rather than a repository one so
-// the target's working tree stays clean: an untracked .slop-cannon
+// the target's working tree stays clean: an untracked .swarm-cannon
 // directory would make gitx.Manager refuse every worktree (ErrRepoDirty).
 func prwSetPollInterval(t *testing.T, d time.Duration) {
 	t.Helper()
@@ -302,7 +302,7 @@ func TestRunReviewsAnExternalPullRequestEndToEnd(t *testing.T) {
 	var reviews []testutil.Invocation
 	for _, in := range gh.Invocations(t) {
 		require.False(t, prwArg(in.Args, 0) == "pr" && prwArg(in.Args, 1) == "merge",
-			"slop-cannon must never merge a pull request it did not open (D-11)")
+			"swarm-cannon must never merge a pull request it did not open (D-11)")
 		if prwArg(in.Args, 0) == "pr" && prwArg(in.Args, 1) == "review" {
 			reviews = append(reviews, in)
 		}
@@ -322,7 +322,7 @@ func TestRunReviewsAnExternalPullRequestEndToEnd(t *testing.T) {
 	require.NoFileExists(t, filepath.Join(gh.Dir, "merged"))
 
 	body := prwReviewBody(t, gh)
-	require.Contains(t, body, fmt.Sprintf("## slop-cannon review of #%d", prwPRNumber))
+	require.Contains(t, body, fmt.Sprintf("## swarm-cannon review of #%d", prwPRNumber))
 	for _, l := range domain.Lenses() {
 		require.Contains(t, body, "### "+string(l)+":")
 	}
@@ -452,7 +452,7 @@ func TestRunSettlesAReviewBeadWhosePullRequestGoesStale(t *testing.T) {
 			later: func(t *testing.T, head string) []byte {
 				return prwPRList(t, head, gitx.CannonPRLabel)
 			},
-			reason: fmt.Sprintf("pull request #%d is still open but is now one of slop-cannon's own", prwPRNumber),
+			reason: fmt.Sprintf("pull request #%d is still open but is now one of swarm-cannon's own", prwPRNumber),
 		},
 	}
 	for _, tc := range cases {
@@ -512,7 +512,7 @@ func TestRunSettlesAReviewBeadWhosePullRequestGoesStale(t *testing.T) {
 				require.False(t, prwArg(in.Args, 0) == "pr" && prwArg(in.Args, 1) == "review",
 					"no review may be posted for a stale pull request: gh %v", in.Args)
 				require.False(t, prwArg(in.Args, 0) == "pr" && prwArg(in.Args, 1) == "merge",
-					"slop-cannon must never merge a pull request it did not open (D-11)")
+					"swarm-cannon must never merge a pull request it did not open (D-11)")
 			}
 			require.NoFileExists(t, filepath.Join(gh.Dir, "merged"))
 		})

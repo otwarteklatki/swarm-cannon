@@ -103,8 +103,8 @@ func TestModelHeaderKeepsTheTitleWhenThereIsRoom(t *testing.T) {
 	t.Parallel()
 	// The title is the first thing dropped: the sprite beside it already
 	// says which tool this is.
-	require.Contains(t, hdrLine(hdrModel(t, 120, hdrHeight)), "slop-cannon")
-	require.NotContains(t, hdrLine(hdrModel(t, hdrWidth, hdrHeight)), "slop-cannon")
+	require.Contains(t, hdrLine(hdrModel(t, 120, hdrHeight)), "swarm-cannon")
+	require.NotContains(t, hdrLine(hdrModel(t, hdrWidth, hdrHeight)), "swarm-cannon")
 }
 
 func TestModelHeaderPrefersDisconnectedToStopping(t *testing.T) {

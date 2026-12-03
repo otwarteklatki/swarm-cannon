@@ -23,19 +23,19 @@ func TestXDGPaths(t *testing.T) {
 	t.Setenv("HOME", "/home/tester")
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("XDG_STATE_HOME", "")
-	assert.Equal(t, "/home/tester/.config/slop-cannon/config.toml", GlobalPath())
+	assert.Equal(t, "/home/tester/.config/swarm-cannon/config.toml", GlobalPath())
 	assert.Equal(t, "/home/tester/.local/state", StateHome())
 
 	t.Setenv("XDG_CONFIG_HOME", "/xdg/cfg/")
 	t.Setenv("XDG_STATE_HOME", "/xdg/state")
-	assert.Equal(t, "/xdg/cfg/slop-cannon/config.toml", GlobalPath())
+	assert.Equal(t, "/xdg/cfg/swarm-cannon/config.toml", GlobalPath())
 	assert.Equal(t, "/xdg/state", StateHome())
 
 	t.Setenv("XDG_CONFIG_HOME", "relative/ignored")
 	assert.Equal(t, "/home/tester/.config", Home(), "relative XDG values are ignored per the spec")
 
-	assert.Equal(t, "/r/.slop-cannon/config.toml", RepoConfigPath("/r"))
-	assert.Equal(t, "/r/.slop-cannon/config.toml", PathFor(ScopeRepo, "/r"))
+	assert.Equal(t, "/r/.swarm-cannon/config.toml", RepoConfigPath("/r"))
+	assert.Equal(t, "/r/.swarm-cannon/config.toml", PathFor(ScopeRepo, "/r"))
 	assert.Equal(t, GlobalPath(), PathFor(ScopeGlobal, "/r"))
 }
 
@@ -82,9 +82,9 @@ func TestRepoIDAndStateDir(t *testing.T) {
 	require.NoError(t, os.Symlink(repo, link))
 	assert.Equal(t, id, RepoID(link), "symlinks resolve to the same id")
 
-	assert.Equal(t, filepath.Join("/state", "slop-cannon", id), StateDir(repo))
-	assert.Equal(t, filepath.Join("/state", "slop-cannon", id, "runs", "run-1"), RunDir(repo, "run-1"))
-	assert.Equal(t, filepath.Join("/state", "slop-cannon", id, "runs", "a_b"), RunDir(repo, "a/b"), "run ids are sanitised")
+	assert.Equal(t, filepath.Join("/state", "swarm-cannon", id), StateDir(repo))
+	assert.Equal(t, filepath.Join("/state", "swarm-cannon", id, "runs", "run-1"), RunDir(repo, "run-1"))
+	assert.Equal(t, filepath.Join("/state", "swarm-cannon", id, "runs", "a_b"), RunDir(repo, "a/b"), "run ids are sanitised")
 
 	// Relative paths are resolved against the working directory.
 	wd, err := os.Getwd()

@@ -125,7 +125,7 @@ func TestModelHeaderShowsRunModeAmmoAndSafety(t *testing.T) {
 	m := tuiNewModel(t, nil)
 	head := strings.Split(m.View(), "\n")[0]
 	require.Contains(t, head, tui.CannonSprite)
-	require.Contains(t, head, "slop-cannon")
+	require.Contains(t, head, "swarm-cannon")
 	require.Contains(t, head, string(tui.DemoRunID))
 	require.Contains(t, head, "autopilot")
 	require.Contains(t, head, "ammo 0/10")

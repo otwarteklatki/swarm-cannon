@@ -58,7 +58,7 @@ func OpenRepo(repoRoot string) (*Doc, error) { return Open(ScopeRepo, repoRoot) 
 func (d *Doc) Dir() string { return filepath.Dir(d.Path) }
 
 // Root is the tree whose files are stored as relative paths: the repository
-// for a repo Doc (its config sits in <repo>/.slop-cannon/, so a file at the
+// for a repo Doc (its config sits in <repo>/.swarm-cannon/, so a file at the
 // repo root is written "../vibes.md" and the file stays committable), the
 // config directory itself for the global Doc.
 func (d *Doc) Root() string {
@@ -108,7 +108,7 @@ func SaveFile(path string, f File, perm os.FileMode) error {
 // Marshal renders f as TOML, with a header comment.
 func Marshal(f File) ([]byte, error) {
 	var buf bytes.Buffer
-	buf.WriteString("# slop-cannon configuration; see docs/config.md for every key.\n")
+	buf.WriteString("# swarm-cannon configuration; see docs/config.md for every key.\n")
 	enc := toml.NewEncoder(&buf)
 	enc.SetIndentTables(false)
 	if err := enc.Encode(f); err != nil {

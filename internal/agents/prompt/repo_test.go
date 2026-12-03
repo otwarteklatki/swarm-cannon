@@ -98,7 +98,7 @@ func TestScanRepoSkipsNoiseDirectories(t *testing.T) {
 	dir := t.TempDir()
 	pbWrite(t, dir, "node_modules/left-pad/index.js", "x")
 	pbWrite(t, dir, ".beads/beads.db", "x")
-	pbWrite(t, dir, ".slop-cannon/config.toml", "x")
+	pbWrite(t, dir, ".swarm-cannon/config.toml", "x")
 	pbWrite(t, dir, "src/main.go", "package main")
 
 	rc, err := ScanRepo(dir, ScanOptions{})

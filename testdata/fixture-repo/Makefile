@@ -1,4 +1,4 @@
-# Fixture project used by slop-cannon tests. Only the Go toolchain is needed.
+# Fixture project used by swarm-cannon tests. Only the Go toolchain is needed.
 
 .PHONY: build test
 

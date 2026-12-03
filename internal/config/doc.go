@@ -1,11 +1,11 @@
-// Package config loads, merges, and saves slop-cannon configuration
+// Package config loads, merges, and saves swarm-cannon configuration
 // (TOML) with the precedence from D-03: CLI flags, repo config, global config,
 // built-in defaults.
 //
-// Two files exist. The global file at $XDG_CONFIG_HOME/slop-cannon/config.toml
+// Two files exist. The global file at $XDG_CONFIG_HOME/swarm-cannon/config.toml
 // ([GlobalPath]) holds the cartridges (they are subscriptions, so they never
 // belong to one repository) and any personal defaults. The repo file at
-// <repo>/.slop-cannon/config.toml ([RepoConfigPath]) is the one committable
+// <repo>/.swarm-cannon/config.toml ([RepoConfigPath]) is the one committable
 // file and may set ammo, safety, vibes, rules, check_command, limits and
 // role overrides for that repository. [Load] merges both with the built-in
 // defaults ([Defaults]) into an [Effective] that records, per key, which
@@ -19,5 +19,5 @@
 // on load through the hook in migrate.go.
 //
 // Run state never lives inside the target repository (D-23): [StateDir]
-// returns the per-repository directory under $XDG_STATE_HOME/slop-cannon/.
+// returns the per-repository directory under $XDG_STATE_HOME/swarm-cannon/.
 package config

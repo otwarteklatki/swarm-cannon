@@ -16,7 +16,7 @@ import (
 // ammoTestEnv points HOME and the XDG directories at a fresh temp dir so the
 // command never touches the real config, and returns a directory that is
 // not inside any git repository (writes land in the global file) plus one
-// that is (writes land in <repo>/.slop-cannon/config.toml).
+// that is (writes land in <repo>/.swarm-cannon/config.toml).
 func ammoTestEnv(t *testing.T) (outside, repo string) {
 	t.Helper()
 	home := t.TempDir()

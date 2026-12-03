@@ -61,5 +61,5 @@ roles.tester.model                                              default
 roles.steward.cartridge                                         default
 roles.steward.model                                             default
 
-global config  <tmp>/home/.config/slop-cannon/config.toml
-repo config    <tmp>/repo/.slop-cannon/config.toml
+global config  <tmp>/home/.config/swarm-cannon/config.toml
+repo config    <tmp>/repo/.swarm-cannon/config.toml

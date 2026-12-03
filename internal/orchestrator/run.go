@@ -1908,7 +1908,7 @@ func aliveFromSignal(err error) bool {
 // LockPath returns the run lock of the repository a run directory belongs
 // to: <state-dir>/run.lock, the grandparent of <state-dir>/runs/<run-id>
 // (D-23). The lock deliberately does *not* live in the repository, so no
-// `.slop-cannon/run.lock` ever appears in the user's working tree.
+// `.swarm-cannon/run.lock` ever appears in the user's working tree.
 func LockPath(runDir string) string {
 	return filepath.Join(filepath.Dir(filepath.Dir(filepath.Clean(runDir))), LockFileName)
 }

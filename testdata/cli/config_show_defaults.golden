@@ -59,5 +59,5 @@ roles.tester.model                                              default
 roles.steward.cartridge                                         default
 roles.steward.model                                             default
 
-global config  <tmp>/home/.config/slop-cannon/config.toml (not found)
-repo config    <tmp>/repo/.slop-cannon/config.toml (not found)
+global config  <tmp>/home/.config/swarm-cannon/config.toml (not found)
+repo config    <tmp>/repo/.swarm-cannon/config.toml (not found)

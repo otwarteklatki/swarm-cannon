@@ -45,7 +45,7 @@ func dpPR(t *testing.T, n int, state, branch string, edit func(map[string]any)) 
 		"headRefName": branch,
 		"baseRefName": "main",
 		"labels":      []map[string]string{{"name": CannonPRLabel}},
-		"body":        fmt.Sprintf("<!-- slop-cannon bead=%s run=run-1 branch=%s -->\n## Bead\n", wtBead.ID, branch),
+		"body":        fmt.Sprintf("<!-- swarm-cannon bead=%s run=run-1 branch=%s -->\n## Bead\n", wtBead.ID, branch),
 		"author":      map[string]string{"login": dpLogin},
 		"createdAt":   dpStarted.Add(time.Hour).Format(time.RFC3339),
 	}
@@ -356,7 +356,7 @@ func TestPRBody(t *testing.T) {
 		body := PRBody(dpRequest(), "sc/fx-a0u-fix-the-mean-bug", "main")
 		dpGolden(t, "pr-body.golden.md", body)
 		assert.True(t, strings.HasSuffix(body, "\n---\n"+PRMarker+"\n"))
-		assert.Contains(t, body, "<!-- slop-cannon bead=fx-a0u run=run-1 branch=sc/fx-a0u-fix-the-mean-bug -->")
+		assert.Contains(t, body, "<!-- swarm-cannon bead=fx-a0u run=run-1 branch=sc/fx-a0u-fix-the-mean-bug -->")
 		assert.Contains(t, body, `Error text \| reads well`, "pipes are escaped in table cells")
 	})
 
@@ -621,7 +621,7 @@ func TestPRDeliverer_Deliver(t *testing.T) {
 		assert.Equal(t, PRCreated, res.Status)
 		assert.Empty(t, res.PR.Labels)
 		require.Len(t, res.Warnings, 1)
-		assert.Contains(t, res.Warnings[0], `could not create label "slop-cannon"`)
+		assert.Contains(t, res.Warnings[0], `could not create label "swarm-cannon"`)
 		assert.Contains(t, res.Warnings[0], "HTTP 403")
 		calls := f.gh.Invocations(t)
 		require.Len(t, calls, 3)
@@ -777,7 +777,7 @@ func TestPRDeliverer_WithBeadsClient(t *testing.T) {
 	wt, _, err := f.m.BranchFor(ctx, bead)
 	require.NoError(t, err)
 	dpSet(t, f.gh, "prs.json", dpPRs(dpPR(t, 1, "OPEN", wt, func(pr map[string]any) {
-		pr["body"] = "<!-- slop-cannon bead=fx-0uu run=run-1 branch=" + wt + " -->\n"
+		pr["body"] = "<!-- swarm-cannon bead=fx-0uu run=run-1 branch=" + wt + " -->\n"
 	})))
 
 	samples := testutil.StageBDSamples(t, nil)

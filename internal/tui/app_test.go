@@ -96,7 +96,7 @@ func TestAppSmoke(t *testing.T) {
 	}))
 
 	// The header and the tab bar are up before a single event lands.
-	term.wait("slop-cannon", string(tui.DemoRunID), "autopilot", "ammo 0/10", "safety off",
+	term.wait("swarm-cannon", string(tui.DemoRunID), "autopilot", "ammo 0/10", "safety off",
 		"Graph", "Agents", "Feedback", "PRs", "Log", "q stop / quit")
 
 	for _, ev := range tui.DemoEvents(demo) {
@@ -177,7 +177,7 @@ func TestAppSubscriptionEndsWithTheContext(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	term := tuiStart(t, tui.New(ctx, tui.Options{Bus: bus, Run: tui.DemoRun(tui.DemoOptions{}), NoColor: true}))
-	term.wait("slop-cannon")
+	term.wait("swarm-cannon")
 
 	cancel()
 	term.wait("disconnected")

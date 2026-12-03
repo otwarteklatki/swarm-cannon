@@ -228,7 +228,7 @@ case "$1 ${2:-}" in
 	echo "$head" >"$dir/head-$n"
 	echo "$base" >"$dir/base-$n"
 	cat >"$dir/pr-$n.md"
-	echo "https://github.com/slop-cannon/fixture/pull/$n"
+	echo "https://github.com/swarm-cannon/fixture/pull/$n"
 	;;
 "pr view")
 	n=${3:-1}
@@ -237,7 +237,7 @@ case "$1 ${2:-}" in
 	esac
 	head=$(cat "$dir/head-$n" 2>/dev/null || echo "sc/unknown")
 	base=$(cat "$dir/base-$n" 2>/dev/null || echo main)
-	printf '{"number":%s,"url":"https://github.com/slop-cannon/fixture/pull/%s","state":"MERGED","title":"sc pull request %s","headRefName":"%s","baseRefName":"%s","merged":true,"mergedAt":"2026-01-01T00:00:00Z","mergeCommit":{"oid":"0000000000000000000000000000000000000000"}}\n' \
+	printf '{"number":%s,"url":"https://github.com/swarm-cannon/fixture/pull/%s","state":"MERGED","title":"sc pull request %s","headRefName":"%s","baseRefName":"%s","merged":true,"mergedAt":"2026-01-01T00:00:00Z","mergeCommit":{"oid":"0000000000000000000000000000000000000000"}}\n' \
 		"$n" "$n" "$n" "$head" "$base"
 	;;
 *)
@@ -252,8 +252,8 @@ chmod +x "$bin/gh"
 # Only XDG_CONFIG_HOME and XDG_STATE_HOME move; HOME stays put so the Claude
 # CLI finds its login. The limits are tightened from their defaults to keep a
 # manual run short and cheap, not because the defaults are wrong.
-mkdir -p "$work/config/slop-cannon"
-cat >"$work/config/slop-cannon/config.toml" <<EOF
+mkdir -p "$work/config/swarm-cannon"
+cat >"$work/config/swarm-cannon/config.toml" <<EOF
 schema_version = 1
 active_cartridge = "claude"
 ammo = $ammo
@@ -300,7 +300,7 @@ status=0
 timeout --signal=TERM --kill-after=120s "$limit" "$bin/sc" "$@" || status=$?
 echo "brief-run.sh: sc exited $status" >&2
 
-log=$(find "$work/state/slop-cannon" -name events.jsonl -print 2>/dev/null | head -1)
+log=$(find "$work/state/swarm-cannon" -name events.jsonl -print 2>/dev/null | head -1)
 if [ -z "$log" ]; then
 	echo "brief-run.sh: the run wrote no event log; nothing to record" >&2
 	exit 1
@@ -328,7 +328,7 @@ redact() {
 	# already scrubbed.
 	sed \
 		-e "s|$work|/tmp/sc-brief|g" \
-		-e "s|$root|/src/slop-cannon|g" \
+		-e "s|$root|/src/swarm-cannon|g" \
 		-e "s|$HOME|/home/user|g" \
 		-e 's/sk-ant-[A-Za-z0-9_-]*/[REDACTED]/g' \
 		-e 's/gh[pousr]_[A-Za-z0-9]*/[REDACTED]/g' \
@@ -394,7 +394,7 @@ fi
 
 if [ "$keep" -eq 1 ]; then
 	echo "brief-run.sh: repo  $repo" >&2
-	echo "brief-run.sh: state $work/state/slop-cannon" >&2
+	echo "brief-run.sh: state $work/state/swarm-cannon" >&2
 	echo "brief-run.sh: prs   $work/gh" >&2
 fi
 

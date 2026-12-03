@@ -106,7 +106,7 @@ func TestNewManager(t *testing.T) {
 
 	t.Run("refuses a run directory inside the repository", func(t *testing.T) {
 		f := wtSetup(t, nil)
-		_, err := NewManager(f.repo, filepath.Join(f.repo.Root, ".slop-cannon", "run"))
+		_, err := NewManager(f.repo, filepath.Join(f.repo.Root, ".swarm-cannon", "run"))
 		require.ErrorIs(t, err, ErrWorktreeInsideRepo)
 		_, err = NewManager(f.repo, f.repo.Root)
 		require.ErrorIs(t, err, ErrWorktreeInsideRepo)

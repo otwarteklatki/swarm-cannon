@@ -51,7 +51,7 @@ func WithSource(dir string) FixtureOption {
 }
 
 // FixtureSourceDir returns the absolute path of testdata/fixture-repo in the
-// slop-cannon source tree. It fails the test if the directory is missing.
+// swarm-cannon source tree. It fails the test if the directory is missing.
 func FixtureSourceDir(t testing.TB) string {
 	t.Helper()
 	_, file, _, ok := runtime.Caller(0)

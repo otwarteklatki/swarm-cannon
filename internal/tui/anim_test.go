@@ -89,7 +89,7 @@ func animTabBar(w int) string {
 // the footer.
 func animBaseFrame(a Animator, w, h int) string {
 	lines := make([]string, h)
-	lines[0] = animClipLine(a.Cannon()+"slop-cannon · run sc-anim-0001 · brief · ammo 2/4", w)
+	lines[0] = animClipLine(a.Cannon()+"swarm-cannon · run sc-anim-0001 · brief · ammo 2/4", w)
 	lines[1] = animClipLine(animTabBar(w), w)
 	lines[2] = strings.Repeat("─", w)
 	for i := 3; i < h-1; i++ {

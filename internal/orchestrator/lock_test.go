@@ -101,7 +101,7 @@ func TestRepoLockPathIsTheOneRunLock(t *testing.T) {
 	runDir := config.RunDir(f.Repo, "20260904-100000-abcd")
 	require.Equal(t, LockPath(runDir), RepoLockPath(f.State))
 	require.Equal(t, filepath.Join(f.State, LockFileName), RepoLockPath(f.State))
-	require.NotContains(t, RepoLockPath(f.State), filepath.Join(f.Repo, ".slop-cannon"))
+	require.NotContains(t, RepoLockPath(f.State), filepath.Join(f.Repo, ".swarm-cannon"))
 	require.Equal(t, RepoLockPath(f.State), RepoLockPath(f.State+string(filepath.Separator)),
 		"a trailing separator names the same lock")
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
-// Metadata keys slop-cannon writes on beads (D-06). The `bd:` and `_`
+// Metadata keys swarm-cannon writes on beads (D-06). The `bd:` and `_`
 // prefixes are reserved by beads, so every key carries the `sc_` prefix.
 const (
 	// MetaRun is the run id that created the bead.

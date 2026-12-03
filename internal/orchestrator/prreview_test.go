@@ -771,7 +771,7 @@ func TestPRReviewStaleReviewBeadIsClosed(t *testing.T) {
 // TestPRReviewStaleReasonIsTheTrueOne is the P8-04 review gap: "no longer
 // open on GitHub" is written into bd and into the run log, so it must not
 // be said of a pull request that is still open (one that acquired the
-// slop-cannon label since the bead was raised) or of a review bead an
+// swarm-cannon label since the bead was raised) or of a review bead an
 // earlier run left behind.
 func TestPRReviewStaleReasonIsTheTrueOne(t *testing.T) {
 	t.Parallel()
@@ -787,7 +787,7 @@ func TestPRReviewStaleReasonIsTheTrueOne(t *testing.T) {
 			stale: gitx.StaleReview{
 				Issue: prvIssue(pr, domain.BeadStateOpen), Reason: gitx.StaleCannonPR, PR: pr,
 			},
-			want: fmt.Sprintf("pull request #%d is still open but is now one of slop-cannon's own", pr.Number),
+			want: fmt.Sprintf("pull request #%d is still open but is now one of swarm-cannon's own", pr.Number),
 			// The pull request is open: saying it has gone would be a lie
 			// in bd's close reason for ever.
 			never: "no longer open",
@@ -1152,7 +1152,7 @@ func TestPRReviewWithARealGHShim(t *testing.T) {
 	if !prvHasArg(reviews[0].Args, "--approve") {
 		t.Errorf("gh pr review args = %v, want --approve", reviews[0].Args)
 	}
-	if !strings.Contains(reviews[0].Stdin, "slop-cannon review of #7") {
+	if !strings.Contains(reviews[0].Stdin, "swarm-cannon review of #7") {
 		t.Errorf("review body = %q, want the consolidated review", reviews[0].Stdin)
 	}
 	if _, closed := store2.closeReason(store.created[0].ID); !closed {
@@ -1178,9 +1178,9 @@ const prvGHList = `[
   "headRefName":"feature/retry","baseRefName":"main","headRefOid":"0123456789abcdef0123456789abcdef01234567",
   "labels":[],"isDraft":false},
  {"number":8,"title":"sc: fix the parser","url":"https://github.com/acme/widget/pull/8",
-  "body":"","author":{"login":"slop-cannon"},
+  "body":"","author":{"login":"swarm-cannon"},
   "headRefName":"sc/sc-1a2b-fix-the-parser","baseRefName":"main","headRefOid":"89abcdef0123456789abcdef0123456789abcdef",
-  "labels":[{"name":"slop-cannon"}],"isDraft":false}
+  "labels":[{"name":"swarm-cannon"}],"isDraft":false}
 ]`
 
 // prvGHShim installs a `gh` that lists the pull requests from a file,

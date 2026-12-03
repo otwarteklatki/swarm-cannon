@@ -424,7 +424,7 @@ func TestFirstRunNoticeGolden(t *testing.T) {
 	require.NotEmpty(t, out)
 
 	rootGolden(t, "firstrun-notice", frNormalise(out, repo))
-	require.NotContains(t, out, repo+string(filepath.Separator)+".slop-cannon",
+	require.NotContains(t, out, repo+string(filepath.Separator)+".swarm-cannon",
 		"nothing sc writes lives inside the repository (D-23)")
 	_ = home
 }
@@ -619,7 +619,7 @@ func TestNewFirstRunNoticeDerivesTheRunDirectory(t *testing.T) {
 // frNormalise replaces the machine's temp paths with stable placeholders.
 func frNormalise(out, repo string) string {
 	out = strings.ReplaceAll(out, config.StateDir(repo), "/state")
-	out = strings.ReplaceAll(out, config.GlobalPath(), "/config/slop-cannon/config.toml")
+	out = strings.ReplaceAll(out, config.GlobalPath(), "/config/swarm-cannon/config.toml")
 	return strings.ReplaceAll(out, repo, "/repo")
 }
 

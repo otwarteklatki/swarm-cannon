@@ -206,7 +206,7 @@ type GatePollerOptions struct {
 	// D-07 state.
 	Statuses beads.StatusMap
 	// Foreign reports the beads the poller passes over because their status
-	// is not one slop-cannon registered (P6-28). Pass the run's own
+	// is not one swarm-cannon registered (P6-28). Pass the run's own
 	// reporter, so a bead the scheduler and the poller both meet is
 	// reported once by the run rather than once by each of them; nil makes
 	// the poller build one of its own from Host/Sink, Run and Statuses.
@@ -262,7 +262,7 @@ type GatePollStats struct {
 	// explain.
 	Pending int `json:"pending,omitempty"`
 	// Foreign counts the distinct beads the poller passed over because bd
-	// holds them in a status slop-cannon did not register, or in one of
+	// holds them in a status swarm-cannon did not register, or in one of
 	// bd's read-only built-ins (P6-28). It counts a bead once, however many
 	// polls meet it.
 	Foreign int `json:"foreign,omitempty"`
@@ -954,7 +954,7 @@ func (p *GatePoller) gate(ctx context.Context, id domain.BeadID) (beads.Gate, ga
 type gateBeadVerdict int
 
 const (
-	// gateBeadAct: the bead was read and slop-cannon owns its state.
+	// gateBeadAct: the bead was read and swarm-cannon owns its state.
 	gateBeadAct gateBeadVerdict = iota
 	// gateBeadSkip: not this poller's bead — another run's, one carrying a
 	// status the repository defined itself, or one in a state bd owns
@@ -1423,9 +1423,9 @@ func (v RunVitals) ForeignLine() string {
 		return ""
 	}
 	if v.Foreign == 1 {
-		return "beads: 1 left alone, in a status slop-cannon did not register"
+		return "beads: 1 left alone, in a status swarm-cannon did not register"
 	}
-	return fmt.Sprintf("beads: %d left alone, in statuses slop-cannon did not register", v.Foreign)
+	return fmt.Sprintf("beads: %d left alone, in statuses swarm-cannon did not register", v.Foreign)
 }
 
 // Header is the vitals compressed to one line for the TUI header: only what

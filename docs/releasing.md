@@ -55,7 +55,7 @@ The promise is about what a user or a script touches, not about the Go code.
 | The `events.jsonl` event names and field names | [prompts.md](prompts.md) |
 | The `sc_` bead metadata keys, `sc:` labels, custom bd statuses and the structured bead-comment types | [beads-conventions.md](beads-conventions.md) |
 | The JSON Schemas an agent reply must satisfy | [schemas/](schemas/README.md) |
-| The state directory layout under `$XDG_STATE_HOME/slop-cannon/`, and the environment variables that move it | [prompts.md § Environment variables](prompts.md#environment-variables) |
+| The state directory layout under `$XDG_STATE_HOME/swarm-cannon/`, and the environment variables that move it | [prompts.md § Environment variables](prompts.md#environment-variables) |
 | The release archive names, `checksums.txt` and the `install.sh` flags and variables | [`.goreleaser.yaml`](../.goreleaser.yaml), [`install.sh`](../install.sh) |
 
 **Not covered — these change in any release, including a patch:**
@@ -172,7 +172,7 @@ below is done before the tag exists, because pushing the tag publishes.
 7. **Verify what a user gets**, on a machine that is not the build machine:
 
    ```sh
-   curl -fsSL https://raw.githubusercontent.com/maxh213/slop-cannon/vX.Y.Z/install.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/otwarteklatki/swarm-cannon/vX.Y.Z/install.sh | sh
    sc version   # prints vX.Y.Z
    sc doctor
    ```
@@ -187,9 +187,9 @@ below is done before the tag exists, because pushing the tag publishes.
 > and the two artefacts spell them differently. `.goreleaser.yaml` reads them as
 > two environment variables, `SC_REPO_OWNER` and `SC_REPO_NAME`, which the
 > release workflow fills from its GitHub context (`github.repository_owner` and
-> `github.event.repository.name`), defaulting to `maxh213` and `slop-cannon`.
+> `github.event.repository.name`), defaulting to `otwarteklatki` and `swarm-cannon`.
 > `install.sh` takes the pair as a single value instead — `--repo <owner/name>`
-> or `SC_REPO`, defaulting to `maxh213/slop-cannon` — and does not read
+> or `SC_REPO`, defaulting to `otwarteklatki/swarm-cannon` — and does not read
 > `SC_REPO_OWNER` or `SC_REPO_NAME` at all. When the repository moves, both
 > defaults, the `install.sh` URL quoted in the README, and the changelog's link
 > definitions move with it.

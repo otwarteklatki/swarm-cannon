@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/slop-cannon.iml" filepath="$PROJECT_DIR$/.idea/slop-cannon.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/swarm-cannon.iml" filepath="$PROJECT_DIR$/.idea/swarm-cannon.iml" />
     </modules>
   </component>
 </project>

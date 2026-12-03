@@ -1,4 +1,4 @@
-# Slop Cannon documentation
+# Swarm Cannon documentation
 
 Everything `sc` ships as prose. The [project README](../README.md) is the
 introduction; these are the reference pages behind it.

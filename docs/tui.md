@@ -15,7 +15,7 @@ no network. It is the fastest way to see every view.
 ## Layout
 
 ```
-▄█▓═▶  slop-cannon · run <id> · <mode> · ammo <n>/<n> · safety on   header
+▄█▓═▶  swarm-cannon · run <id> · <mode> · ammo <n>/<n> · safety on  header
  1 Graph  2 Agents  3 Feedback  4 PRs  5 Log                       tabs
 ────────────────────────────────────────────────────────────────
                        the active view                            main pane

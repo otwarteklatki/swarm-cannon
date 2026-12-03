@@ -1250,7 +1250,7 @@ func TestInstallPlanShimWritesTheShimAndVerifiesIt(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, dir, shim.Dir)
 	assert.Equal(t, filepath.Join(dir, "bd"), shim.Path)
-	assert.True(t, beads.IsShim(shim.Path), "the file it wrote is a slop-cannon shim")
+	assert.True(t, beads.IsShim(shim.Path), "the file it wrote is a swarm-cannon shim")
 
 	// The self-check runs when it is not skipped, and a bd that answers
 	// nothing useful fails it rather than being handed to an agent.

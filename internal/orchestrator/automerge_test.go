@@ -170,9 +170,9 @@ func (b *amFakeBranches) ReviewedHead(_ context.Context, reviewed, head, base st
 		from, ok := b.merges[cur]
 		switch {
 		case !ok:
-			return false, "commit " + cur[:7] + " is neither the approved commit nor a merge GitHub made when slop-cannon asked it to update the branch", nil
+			return false, "commit " + cur[:7] + " is neither the approved commit nor a merge GitHub made when swarm-cannon asked it to update the branch", nil
 		case !asked[from]:
-			return false, "merge commit " + cur[:7] + " is not an update slop-cannon asked for", nil
+			return false, "merge commit " + cur[:7] + " is not an update swarm-cannon asked for", nil
 		}
 		cur = from
 	}
@@ -364,7 +364,7 @@ func amOwnedView(head string, checks ...gitx.PRCheck) *gitx.PRView {
 		PullRequest: gitx.PullRequest{
 			Number: amPR, HeadRef: amBranch, BaseRef: gateBranch, HeadSHA: head,
 			Labels:    []string{gitx.CannonPRLabel},
-			Body:      fmt.Sprintf("<!-- slop-cannon bead=%s run=%s branch=%s -->\n## Bead\n", amBead, gateRun, amBranch),
+			Body:      fmt.Sprintf("<!-- swarm-cannon bead=%s run=%s branch=%s -->\n## Bead\n", amBead, gateRun, amBranch),
 			Author:    amLogin,
 			CreatedAt: amStarted.Add(30 * time.Minute),
 		},
@@ -763,7 +763,7 @@ func TestAutoMergeSpacesMergesAndMergesOnePerPoll(t *testing.T) {
 	h.GH.set(amOwnedView(amHead))
 	v2 := amOwnedView("4444444444444444444444444444444444444444")
 	v2.Number, v2.HeadRef = 9, "sc/fx-two-second"
-	v2.Body = "<!-- slop-cannon bead=fx-two run=" + string(gateRun) + " branch=sc/fx-two-second -->"
+	v2.Body = "<!-- swarm-cannon bead=fx-two run=" + string(gateRun) + " branch=sc/fx-two-second -->"
 	h.GH.set(v2)
 	two := beads.GateCheck{Checked: 2, Results: []beads.GateResult{
 		{GateID: amGate, Outcome: beads.GatePending}, {GateID: "fx-gt2", Outcome: beads.GatePending},
@@ -808,7 +808,7 @@ func TestAutoMergeUpdatesAPullRequestTestedAgainstAnOlderBase(t *testing.T) {
 	h.GH.set(amOwnedView(amHead))
 	v2 := amOwnedView(otherHead)
 	v2.Number, v2.HeadRef = 9, "sc/fx-two-second"
-	v2.Body = "<!-- slop-cannon bead=fx-two run=" + string(gateRun) + " branch=sc/fx-two-second -->"
+	v2.Body = "<!-- swarm-cannon bead=fx-two run=" + string(gateRun) + " branch=sc/fx-two-second -->"
 	h.GH.set(v2)
 	two := beads.GateCheck{Checked: 2, Results: []beads.GateResult{
 		{GateID: amGate, Outcome: beads.GatePending}, {GateID: "fx-gt2", Outcome: beads.GatePending},
@@ -931,7 +931,7 @@ func TestAutoMergeMergesAtMostOncePerPollWhateverTheLedgerSays(t *testing.T) {
 	h.GH.set(amOwnedView(amHead))
 	v2 := amOwnedView("4444444444444444444444444444444444444444")
 	v2.Number, v2.HeadRef = 9, "sc/fx-two-second"
-	v2.Body = "<!-- slop-cannon bead=fx-two run=" + string(gateRun) + " branch=sc/fx-two-second -->"
+	v2.Body = "<!-- swarm-cannon bead=fx-two run=" + string(gateRun) + " branch=sc/fx-two-second -->"
 	h.GH.set(v2)
 	h.BD.Answer(beads.GateCheck{Checked: 2, Results: []beads.GateResult{
 		{GateID: amGate, Outcome: beads.GatePending}, {GateID: "fx-gt2", Outcome: beads.GatePending},
@@ -1112,7 +1112,7 @@ func TestAutoMergeNeverMergesCommitsTheRunDidNotReview(t *testing.T) {
 		h.poll()
 		assert.Empty(t, h.GH.Merges)
 		assert.Equal(t, string(domain.BeadStateNeedsHuman), h.BD.State(amBead))
-		assert.Contains(t, h.status().Reason, "is not an update slop-cannon asked for")
+		assert.Contains(t, h.status().Reason, "is not an update swarm-cannon asked for")
 	})
 
 	t.Run("a commit pushed on top of the update the run asked for", func(t *testing.T) {
