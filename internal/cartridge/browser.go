@@ -3,6 +3,8 @@ package cartridge
 import (
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -37,8 +39,16 @@ type Browser struct {
 	Command []string `json:"command"`
 	// Origin is the only origin the browser may visit: the base URL of the
 	// copy of the app sc is serving for this firing, exactly
-	// "http://127.0.0.1:<port>".
+	// "http://127.0.0.1:<port>". Ignored only when AllowedOrigins is set.
 	Origin string `json:"origin"`
+	// AllowedOrigins, when non-empty, widens Origin to an explicit list of
+	// exact http:// or https:// origins (no paths, queries, fragments, or
+	// wildcards). Every other host still routes to BrowserDeadProxy.
+	AllowedOrigins []string `json:"allowed_origins,omitempty"`
+	// DiagnosticTools enables read-only console and network inspection tools
+	// (browser_console_messages, browser_network_requests) when supported by
+	// the adapter, while script execution and file upload remain withheld.
+	DiagnosticTools bool `json:"diagnostic_tools,omitempty"`
 	// ScreenshotDir is where screenshots are saved. It is also the browser
 	// server's working directory, and the only directory the server will
 	// save a file into. Absolute.
@@ -118,7 +128,7 @@ func (b Browser) Validate() error {
 	if len(b.Command) == 0 || strings.TrimSpace(b.Command[0]) == "" {
 		return errors.New("cartridge: browser settings have no server command")
 	}
-	if _, err := b.port(); err != nil {
+	if _, _, err := b.resolvedOrigins(); err != nil {
 		return err
 	}
 	switch {
@@ -167,15 +177,93 @@ func pathWithin(dir, child string) bool {
 	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
 }
 
+// resolvedOrigins returns the validated --allowed-origins entries and their
+// Chromium --proxy-bypass host:port entries. When AllowedOrigins is empty it
+// enforces the strict single loopback Origin rule; when AllowedOrigins is set
+// every entry (plus Origin if non-empty) must be an exact http/https origin.
+func (b Browser) resolvedOrigins() (origins []string, bypassHosts []string, err error) {
+	if len(b.AllowedOrigins) == 0 {
+		port, err := b.port()
+		if err != nil {
+			return nil, nil, err
+		}
+		return []string{b.Origin}, []string{browserHost + ":" + strconv.Itoa(port)}, nil
+	}
+	raw := make([]string, 0, len(b.AllowedOrigins)+1)
+	if strings.TrimSpace(b.Origin) != "" {
+		raw = append(raw, b.Origin)
+	}
+	raw = append(raw, b.AllowedOrigins...)
+	seen := make(map[string]bool, len(raw))
+	for _, entry := range raw {
+		norm, bypass, err := parseAllowedOrigin(entry)
+		if err != nil {
+			return nil, nil, err
+		}
+		if seen[norm] {
+			continue
+		}
+		seen[norm] = true
+		origins = append(origins, norm)
+		bypassHosts = append(bypassHosts, bypass)
+	}
+	if len(origins) == 0 {
+		return nil, nil, errors.New("cartridge: browser settings have no allowed origins")
+	}
+	return origins, bypassHosts, nil
+}
+
+func parseAllowedOrigin(raw string) (origin, bypassHost string, err error) {
+	if raw == "" || strings.ContainsAny(raw, " \t\r\n;*,") {
+		return "", "", fmt.Errorf("cartridge: invalid browser allowed origin %q", raw)
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", "", fmt.Errorf("cartridge: invalid browser allowed origin %q: %w", raw, err)
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", "", fmt.Errorf("cartridge: browser allowed origin %q must use http or https", raw)
+	}
+	if u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" {
+		return "", "", fmt.Errorf("cartridge: browser allowed origin %q must contain only scheme, host, and optional port", raw)
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "" {
+		return "", "", fmt.Errorf("cartridge: browser allowed origin %q has no host", raw)
+	}
+	portStr := u.Port()
+	if portStr != "" {
+		n, perr := strconv.Atoi(portStr)
+		if perr != nil || n < 1 || n > 65535 || strconv.Itoa(n) != portStr {
+			return "", "", fmt.Errorf("cartridge: browser allowed origin %q has invalid port %q", raw, portStr)
+		}
+		origin = scheme + "://" + net.JoinHostPort(host, portStr)
+		bypassHost = net.JoinHostPort(host, portStr)
+		return origin, bypassHost, nil
+	}
+	defaultPort := "80"
+	if scheme == "https" {
+		defaultPort = "443"
+	}
+	if strings.Contains(host, ":") {
+		origin = scheme + "://[" + host + "]"
+	} else {
+		origin = scheme + "://" + host
+	}
+	bypassHost = net.JoinHostPort(host, defaultPort)
+	return origin, bypassHost, nil
+}
+
 // ProxyBypass is the --proxy-bypass value: every loopback address goes to
-// the dead proxy like everything else, and only the served host and port
+// the dead proxy like everything else, and only the allowed host(s) and port(s)
 // are reached directly.
 func (b Browser) ProxyBypass() (string, error) {
-	port, err := b.port()
+	_, hosts, err := b.resolvedOrigins()
 	if err != nil {
 		return "", err
 	}
-	return browserLoopbackToProxy + "," + browserHost + ":" + strconv.Itoa(port), nil
+	return browserLoopbackToProxy + "," + strings.Join(hosts, ","), nil
 }
 
 // ServerArgs returns the flags sc adds to the server command for this
@@ -196,10 +284,11 @@ func (b Browser) ServerArgs() ([]string, error) {
 	if err := b.Validate(); err != nil {
 		return nil, err
 	}
-	bypass, err := b.ProxyBypass()
+	origins, hosts, err := b.resolvedOrigins()
 	if err != nil {
 		return nil, err
 	}
+	bypass := browserLoopbackToProxy + "," + strings.Join(hosts, ",")
 	return []string{
 		BrowserFlagHeadless,
 		BrowserFlagIsolated,
@@ -210,7 +299,7 @@ func (b Browser) ServerArgs() ([]string, error) {
 		BrowserFlagSnapshotMode, BrowserSnapshotMode,
 		BrowserFlagOutputDir, b.ScreenshotDir,
 		BrowserFlagViewportSize, b.Viewports[0],
-		BrowserFlagAllowedOrigins, b.Origin,
+		BrowserFlagAllowedOrigins, strings.Join(origins, ";"),
 		BrowserFlagProxyServer, BrowserDeadProxy,
 		BrowserFlagProxyBypass, bypass,
 	}, nil

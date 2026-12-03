@@ -366,7 +366,10 @@ func (a *Adapter) Run(ctx context.Context, spec cartridge.RunSpec) (cartridge.Se
 	for range 4 {
 		candidates := a.allowed(spec.ToolPolicy)
 		if excludeKilo {
-			candidates = slices.DeleteFunc(candidates, func(id string) bool { return id == kilo.Name })
+			candidates = slices.DeleteFunc(candidates, func(id string) bool {
+				p, ok := a.providerByID(id)
+				return ok && p.Driver == DriverKilo
+			})
 		}
 		allowed, wait := a.unbenched(candidates)
 		if len(allowed) == 0 {

@@ -235,6 +235,9 @@ type GatePollerOptions struct {
 	// default, and the only value with auto_merge off — never merges
 	// anything: the poller only waits for a human.
 	AutoMerge *AutoMergeOptions
+	// Paused, when non-nil and returning true, suppresses auto-merge attempts
+	// during Poll while still letting PR status and already-merged gates sync.
+	Paused func() bool
 }
 
 // GatePollStats counts what the poller has done, for `sc status`, the TUI
@@ -369,6 +372,7 @@ type GatePoller struct {
 	// auto is the D-31 auto-merge, nil when it is off. Its own state is
 	// only touched under pollMu; amStatuses is under mu.
 	auto       *autoMerger
+	paused     func() bool
 	amStatuses map[domain.BeadID]AutoMergeStatus
 }
 
@@ -439,6 +443,7 @@ func NewGatePoller(opts GatePollerOptions) (*GatePoller, error) {
 		pending:  map[domain.BeadID]gatePendingClose{},
 
 		auto:       newAutoMerger(opts.AutoMerge),
+		paused:     opts.Paused,
 		amStatuses: map[domain.BeadID]AutoMergeStatus{},
 	}
 	p.stats.AutoMergeOn = p.auto != nil
@@ -619,9 +624,9 @@ func (p *GatePoller) Poll(ctx context.Context) (GatePollResult, error) {
 			p.escalated(ctx, r, &res)
 		case beads.GatePending:
 			// Pending is the normal case: a human merges, unless the run
-			// was started with auto_merge (D-31) and the pull request is
-			// its own and green.
-			if p.auto != nil {
+			// was started with auto_merge (D-31), is not paused, and the pull
+			// request is its own and green.
+			if p.auto != nil && (p.paused == nil || !p.paused()) {
 				if id := p.autoMerge(ctx, r); id != "" {
 					watched[id] = true
 				}
