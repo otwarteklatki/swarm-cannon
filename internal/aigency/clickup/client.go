@@ -22,10 +22,10 @@ const defaultBaseURL = "https://api.clickup.com/api/v2"
 // RateLimiter enforces a conservative token bucket (default 90 req/min,
 // safely below ClickUp Business's 100 req/min per-token quota).
 type RateLimiter struct {
-	mu       sync.Mutex
+	mu        sync.Mutex
 	maxPerMin int
-	stamps   []time.Time
-	now      func() time.Time
+	stamps    []time.Time
+	now       func() time.Time
 }
 
 // NewRateLimiter creates a sliding-window limiter capped at maxPerMin calls/minute.
@@ -96,15 +96,15 @@ type CustomFieldSchema struct {
 
 // Task is a ClickUp task returned by the v2 API.
 type Task struct {
-	ID                  string             `json:"id"`
-	Name                string             `json:"name"`
-	MarkdownDescription string             `json:"markdown_description,omitempty"`
-	TextContent         string             `json:"text_content,omitempty"`
-	Status              TaskStatus         `json:"status"`
-	Creator             User               `json:"creator"`
-	DateUpdated         string             `json:"date_updated"`
-	URL                 string             `json:"url"`
-	CustomFields        []TaskCustomField  `json:"custom_fields,omitempty"`
+	ID                  string            `json:"id"`
+	Name                string            `json:"name"`
+	MarkdownDescription string            `json:"markdown_description,omitempty"`
+	TextContent         string            `json:"text_content,omitempty"`
+	Status              TaskStatus        `json:"status"`
+	Creator             User              `json:"creator"`
+	DateUpdated         string            `json:"date_updated"`
+	URL                 string            `json:"url"`
+	CustomFields        []TaskCustomField `json:"custom_fields,omitempty"`
 }
 
 // TaskStatus is the status block on a ClickUp task.
@@ -164,8 +164,8 @@ type Comment struct {
 
 // RichTextBlock is one element of ClickUp's structured comment array.
 type RichTextBlock struct {
-	Text       string            `json:"text"`
-	Attributes map[string]any    `json:"attributes,omitempty"`
+	Text       string         `json:"text"`
+	Attributes map[string]any `json:"attributes,omitempty"`
 }
 
 // Client talks to ClickUp API v2 with a Personal API token (no Bearer prefix).

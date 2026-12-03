@@ -211,7 +211,7 @@ func TestLoad_RejectsUnknownFieldCycleSecretAndCVE(t *testing.T) {
 		raw, err := os.ReadFile(p)
 		require.NoError(t, err)
 		updated := string(raw)
-		require.NoError(t, os.WriteFile(p, []byte(updated[:len(updated)]+"\n"), 0o644))
+		require.NoError(t, os.WriteFile(p, []byte(updated[:]+"\n"), 0o644))
 		// Rewrite depends_on to create vm-demo -> site-demo -> wp-demo -> vm-demo.
 		updated = `
 id = "vm-demo"

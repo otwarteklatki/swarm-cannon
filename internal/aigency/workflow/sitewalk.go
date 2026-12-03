@@ -131,17 +131,17 @@ CRITICAL SAFETY RULES:
 
 // SiteWalkOptions configures one Site Walk execution.
 type SiteWalkOptions struct {
-	System          *acfg.SystemConfig
-	Mode            WalkMode
-	Workdir         string // git worktree for staging walk; scratch dir for prod walk
-	ArtifactDir     string // outside repo; holds shots/ and browser-cfg/
-	StagingWPHost   string // e.g., "staging-panel.example.org"
-	ExtraEnv        map[string]string
-	ExtraContext    string
-	ServeTimeout    time.Duration
-	BeadID          string
-	FiringID        string
-	Runner          Runner
+	System        *acfg.SystemConfig
+	Mode          WalkMode
+	Workdir       string // git worktree for staging walk; scratch dir for prod walk
+	ArtifactDir   string // outside repo; holds shots/ and browser-cfg/
+	StagingWPHost string // e.g., "staging-panel.example.org"
+	ExtraEnv      map[string]string
+	ExtraContext  string
+	ServeTimeout  time.Duration
+	BeadID        string
+	FiringID      string
+	Runner        Runner
 }
 
 // RunSiteWalk executes a staging or production Playwright Site Walk and verifies

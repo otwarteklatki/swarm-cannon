@@ -159,9 +159,9 @@ func (f *fakeDaemonBeads) Comment(_ context.Context, id domain.BeadID, body stri
 }
 
 type fakePlumbing struct {
-	syncCalls     int
-	pollCalls     int
-	lastAllowMrg  bool
+	syncCalls    int
+	pollCalls    int
+	lastAllowMrg bool
 }
 
 func (p *fakePlumbing) SyncBoard(context.Context) error { p.syncCalls++; return nil }

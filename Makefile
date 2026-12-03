@@ -4,6 +4,7 @@ SHELL := /bin/sh
 MODULE := slop-cannon
 BIN_DIR := bin
 BINARY := $(BIN_DIR)/sc
+AIGENCY_BINARY := $(BIN_DIR)/aigency
 GOLANGCI_LINT_VERSION := v2.13.2
 GOLANGCI_LINT := $(BIN_DIR)/golangci-lint
 
@@ -14,8 +15,12 @@ LDFLAGS := -s -w \
 	-X $(MODULE)/internal/cli.Version=$(VERSION) \
 	-X $(MODULE)/internal/cli.Commit=$(COMMIT) \
 	-X $(MODULE)/internal/cli.Date=$(DATE)
+AIGENCY_LDFLAGS := -s -w \
+	-X main.Version=$(VERSION) \
+	-X main.Commit=$(COMMIT) \
+	-X main.Date=$(DATE)
 
-.PHONY: help build test lint fmt check install integration clean tools update-golden update-golden-tui check-golden docs-cli cartridge-conformance demo
+.PHONY: help build build-aigency test lint fmt check install integration clean tools update-golden update-golden-tui check-golden docs-cli cartridge-conformance demo
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -23,6 +28,10 @@ help: ## Show this help
 build: ## Build bin/sc with version metadata
 	@mkdir -p $(BIN_DIR)
 	go build -trimpath -ldflags "$(LDFLAGS)" -o $(BINARY) ./cmd/sc
+
+build-aigency: ## Build bin/aigency with version metadata
+	@mkdir -p $(BIN_DIR)
+	go build -trimpath -ldflags "$(AIGENCY_LDFLAGS)" -o $(AIGENCY_BINARY) ./cmd/aigency
 
 test: ## Run unit tests with the race detector
 	go test -race ./...

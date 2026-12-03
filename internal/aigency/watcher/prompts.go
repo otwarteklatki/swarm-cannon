@@ -35,12 +35,12 @@ type ActiveWatch struct {
 
 // ScanInput carries everything the Watcher agent needs for one read-only scan.
 type ScanInput struct {
-	System       *acfg.SystemConfig
-	Bundle       collectors.Bundle
-	OpenBeads    []beads.Issue
-	ActiveWatch  []ActiveWatch
-	HumanTasks   []PendingHumanTask
-	Now          time.Time
+	System      *acfg.SystemConfig
+	Bundle      collectors.Bundle
+	OpenBeads   []beads.Issue
+	ActiveWatch []ActiveWatch
+	HumanTasks  []PendingHumanTask
+	Now         time.Time
 }
 
 // PromptPair holds the system and user prompts for a cartridge firing.
