@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // Cleanup and resume (P4-08). When a run finishes, the worktrees of closed

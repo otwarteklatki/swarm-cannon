@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 const (

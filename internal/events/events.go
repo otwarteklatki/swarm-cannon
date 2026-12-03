@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // RunStarted is published once, first, when a run (fresh or resumed) begins.

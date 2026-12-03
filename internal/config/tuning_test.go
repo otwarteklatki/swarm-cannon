@@ -5,9 +5,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
 )
 
 // TestTuningDefaultsAreOneNumber pins the Phase 3/4 tuning defaults to the

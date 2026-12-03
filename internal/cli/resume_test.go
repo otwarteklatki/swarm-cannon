@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Tests for `sc resume` (P8-05). It is sugar for `sc PATH --resume`, so

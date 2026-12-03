@@ -11,8 +11,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // The run log's history (P9-38).

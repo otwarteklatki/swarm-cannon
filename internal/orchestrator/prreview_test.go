@@ -13,13 +13,13 @@ import (
 	"testing"
 	"time"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
-	"slop-cannon/internal/testutil"
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 // Tests for the external pull request reviewer (P8-04, P8-11, D-11). Every

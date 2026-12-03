@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 func TestKindForText(t *testing.T) {

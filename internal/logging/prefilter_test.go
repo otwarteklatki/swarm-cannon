@@ -94,7 +94,7 @@ func TestPrefilterCallsCleanTextClean(t *testing.T) {
 	pf := newPrefilter(pfProductionPatterns())
 	for _, s := range []string{
 		"",
-		"ok   slop-cannon/internal/proc  0.42s",
+		"ok   github.com/otwarteklatki/swarm-cannon/internal/proc  0.42s",
 		"--- FAIL: TestThing (0.03s)",
 		"a thorough review of the highlighted section",   // "gh" twice, no rule
 		"the monkey pressed every key on the keyboard",   // "key", but lower case
@@ -153,7 +153,7 @@ func TestPrefilterRunsARuleItCannotReadEveryTime(t *testing.T) {
 // shapes the rules are written for, near misses, and ordinary run output.
 func pfCorpus() []string {
 	return []string{
-		"", "nothing to see here", "ok   slop-cannon/internal/proc  0.42s",
+		"", "nothing to see here", "ok   github.com/otwarteklatki/swarm-cannon/internal/proc  0.42s",
 		"key=sk-abcdefghijklmnop123456",
 		"sk-ant-api03-AbCdEfGhIjKlMnOp_-12345 in env",
 		"SK-ABCDEFGHIJKLMNOP", // upper case: the rule is case-sensitive

@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
 )
 
 // This file is the delivery handoff (P6-06, P6-16) and the orchestrator half

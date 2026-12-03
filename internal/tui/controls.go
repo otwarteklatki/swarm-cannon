@@ -13,8 +13,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Controller is the slice of the orchestrator the run-control keys (P7-10)

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // ErrBrowseUnsupported is the refusal of an adapter that cannot give a

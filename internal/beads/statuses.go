@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // StatusesResult reports what EnsureStatuses found and did.

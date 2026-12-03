@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // File and directory names inside a run directory.

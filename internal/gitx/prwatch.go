@@ -12,11 +12,11 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/logging"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // DefaultPRPollInterval is how often the watcher asks GitHub for open pull

@@ -10,14 +10,14 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/agents/prompt"
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents/prompt"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
 )
 
 // The feedback loop (P6-04) is the D-08/D-09 review cycle, one thread per

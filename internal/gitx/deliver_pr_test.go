@@ -18,9 +18,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
 // dpPRURL is the pull request URL the gh shim prints for a created PR.

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // Doc is one rules or vibes file, quoted verbatim in the prompt. The content

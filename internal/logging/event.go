@@ -4,7 +4,7 @@ import (
 	"context"
 	"log/slog"
 
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // LogEvent writes one bus event to l as a single record carrying "kind",

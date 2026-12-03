@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"strings"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/structured"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // Section is one caller-supplied block of task-specific instructions: what

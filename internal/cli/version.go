@@ -7,7 +7,7 @@ import (
 )
 
 // Build metadata injected by the Makefile through -ldflags
-// (-X slop-cannon/internal/cli.{Version,Commit,Date}). The defaults are used
+// (-X github.com/otwarteklatki/swarm-cannon/internal/cli.{Version,Commit,Date}). The defaults are used
 // by plain "go build" / "go run". Do not rename these (P1-10).
 var (
 	// Version is the semantic version or git describe output of this build.

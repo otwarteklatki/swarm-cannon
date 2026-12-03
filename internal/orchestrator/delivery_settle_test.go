@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
 )
 
 // deliverySettlerFake is the [PRSettler] a safety-off resume is handed.

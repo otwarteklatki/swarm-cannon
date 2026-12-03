@@ -4,7 +4,7 @@ package main
 import (
 	"os"
 
-	"slop-cannon/internal/cli"
+	"github.com/otwarteklatki/swarm-cannon/internal/cli"
 )
 
 func main() {

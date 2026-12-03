@@ -7,7 +7,7 @@ import (
 	"os"
 	"sync"
 
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Permissions for log files and their directories. Logs are redacted but

@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // This file is where the UX steward's placement rules are kept and how a

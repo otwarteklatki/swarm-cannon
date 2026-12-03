@@ -1,4 +1,4 @@
-module slop-cannon
+module github.com/otwarteklatki/swarm-cannon
 
 go 1.27.0
 

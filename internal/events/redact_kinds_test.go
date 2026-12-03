@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // The registry-driven half of P9-09's redaction contract.

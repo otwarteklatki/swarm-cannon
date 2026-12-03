@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
 )
 
 // P7-01 — the scripted run renders elapsed times against its own timeline.

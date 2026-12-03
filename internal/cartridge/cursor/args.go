@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // Flags of the Cursor Agent CLI the adapter relies on. Every one was

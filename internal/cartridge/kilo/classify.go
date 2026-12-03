@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 type textRule struct {

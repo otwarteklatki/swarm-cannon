@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/cartridge/codex"
-	"slop-cannon/internal/cartridge/dandelion"
-	"slop-cannon/internal/cartridge/structured"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/testutil"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/codex"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/dandelion"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/structured"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/testutil"
 )
 
 const (

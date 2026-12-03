@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // Read-only bd shim for agents (P3-09, D-21).

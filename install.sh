@@ -112,9 +112,6 @@ detect_os() {
 	case "$os" in
 	Linux) echo linux ;;
 	Darwin) echo darwin ;;
-	# There is no `go install` route: the module path is `slop-cannon`, not a
-	# URL, so no module proxy can resolve it. Building from a checkout is the
-	# only fallback.
 	*) die "unsupported operating system: $os (swarm-cannon ships linux and darwin builds; build from source instead: git clone https://github.com/${REPO}.git && cd ${REPO#*/} && make install)" ;;
 	esac
 }

@@ -13,8 +13,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
 )
 
 func serverTestRequest(t *testing.T, handler http.Handler, method, target string) *httptest.ResponseRecorder {

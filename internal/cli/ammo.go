@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // AmmoResult is the --json shape of `sc ammo`: the D-05 allocation the value

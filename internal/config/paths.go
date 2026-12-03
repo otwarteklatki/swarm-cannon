@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"slop-cannon/internal/logging"
+	"github.com/otwarteklatki/swarm-cannon/internal/logging"
 )
 
 // Scope says which config file a write goes to (D-03).

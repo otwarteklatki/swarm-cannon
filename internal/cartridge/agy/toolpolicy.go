@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 var (

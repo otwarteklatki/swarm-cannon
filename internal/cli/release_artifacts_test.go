@@ -166,18 +166,18 @@ func TestInstallScriptCoversReleaseMatrix(t *testing.T) {
 	}
 }
 
-// TestReleaseArtefactsAdvertiseNoGoInstall guards P10-03: the module path is
-// `slop-cannon`, not a URL, so `go install …/cmd/sc` cannot resolve (README.md,
-// CHANGELOG.md and docs/releasing.md all say so). The release notes and the
-// installer must not offer it as a fallback.
+// TestReleaseArtefactsAdvertiseNoGoInstall guards P10-03: whether `go install`
+// can fetch the module depends on the repository's visibility, so the release
+// notes and the installer must not advertise `go install …/cmd/sc` as a
+// fallback.
 func TestReleaseArtefactsAdvertiseNoGoInstall(t *testing.T) {
 	for _, name := range []string{".goreleaser.yaml", "install.sh"} {
 		body := repoFile(t, name)
 		for _, line := range strings.Split(body, "\n") {
 			if strings.Contains(line, "go install") && strings.Contains(line, "cmd/sc") {
-				require.Failf(t, "unusable install route advertised",
-					"%s offers `go install …/cmd/sc`, which cannot work with the module path %q: %s",
-					name, "slop-cannon", strings.TrimSpace(line))
+				require.Failf(t, "unsupported install route advertised",
+					"%s advertises `go install …/cmd/sc`, which the release artefacts must not offer: %s",
+					name, strings.TrimSpace(line))
 			}
 		}
 	}

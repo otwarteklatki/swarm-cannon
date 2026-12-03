@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // ConfigShow is the --json shape of `sc config show`: the merged

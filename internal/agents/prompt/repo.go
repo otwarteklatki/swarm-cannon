@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"slop-cannon/internal/gitx"
+	"github.com/otwarteklatki/swarm-cannon/internal/gitx"
 )
 
 // Repository-context defaults (P5-01).

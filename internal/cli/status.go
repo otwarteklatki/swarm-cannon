@@ -14,14 +14,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/config"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/orchestrator"
-	"slop-cannon/internal/proc"
-	"slop-cannon/internal/textsafe"
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/orchestrator"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 // `sc status` (P6-08, P6-15). Two reports live here:

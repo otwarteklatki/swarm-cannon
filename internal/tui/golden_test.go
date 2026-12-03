@@ -23,8 +23,8 @@ import (
 	"github.com/muesli/termenv"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/events"
-	"slop-cannon/internal/tui"
+	"github.com/otwarteklatki/swarm-cannon/internal/events"
+	"github.com/otwarteklatki/swarm-cannon/internal/tui"
 )
 
 // P7-09 — whole-frame golden tests of the TUI.

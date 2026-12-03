@@ -14,8 +14,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"slop-cannon/internal/beads"
-	"slop-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/beads"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
 )
 
 // Safety-on delivery (D-10, D-20): the bead's branch is pushed to the

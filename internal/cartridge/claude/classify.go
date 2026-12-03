@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/cartridge"
-	"slop-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
 )
 
 // Result subtypes of the stream-json result line that mean the run did not

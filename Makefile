@@ -1,7 +1,7 @@
 # Swarm Cannon build targets. Run `make help` for a summary.
 
 SHELL := /bin/sh
-MODULE := slop-cannon
+MODULE := github.com/otwarteklatki/swarm-cannon
 BIN_DIR := bin
 BINARY := $(BIN_DIR)/sc
 GOLANGCI_LINT_VERSION := v2.13.2

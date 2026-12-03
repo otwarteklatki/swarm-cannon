@@ -14,19 +14,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"slop-cannon/internal/cartridge"
-	_ "slop-cannon/internal/cartridge/agy"    // registers "agy" for CARTRIDGE=agy
-	_ "slop-cannon/internal/cartridge/claude" // registers "claude" for CARTRIDGE=claude
-	_ "slop-cannon/internal/cartridge/codex"  // registers "codex" for CARTRIDGE=codex
-	_ "slop-cannon/internal/cartridge/cursor" // registers "cursor" for CARTRIDGE=cursor
-	_ "slop-cannon/internal/cartridge/dandelion"
-	_ "slop-cannon/internal/cartridge/grok"   // registers "grok" for CARTRIDGE=grok
-	_ "slop-cannon/internal/cartridge/hermes" // registers "hermes" for CARTRIDGE=hermes
-	_ "slop-cannon/internal/cartridge/junie"  // registers "junie" for CARTRIDGE=junie
-	_ "slop-cannon/internal/cartridge/kilo"   // registers "kilo" for CARTRIDGE=kilo
-	_ "slop-cannon/internal/cartridge/kimi"   // registers "kimi" for CARTRIDGE=kimi
-	"slop-cannon/internal/cartridge/mock"
-	"slop-cannon/internal/config"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/agy"    // registers "agy" for CARTRIDGE=agy
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/claude" // registers "claude" for CARTRIDGE=claude
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/codex"  // registers "codex" for CARTRIDGE=codex
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/cursor" // registers "cursor" for CARTRIDGE=cursor
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/dandelion"
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/grok"   // registers "grok" for CARTRIDGE=grok
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/hermes" // registers "hermes" for CARTRIDGE=hermes
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/junie"  // registers "junie" for CARTRIDGE=junie
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/kilo"   // registers "kilo" for CARTRIDGE=kilo
+	_ "github.com/otwarteklatki/swarm-cannon/internal/cartridge/kimi"   // registers "kimi" for CARTRIDGE=kimi
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge/mock"
+	"github.com/otwarteklatki/swarm-cannon/internal/config"
 )
 
 // conformanceDefaultModels names the cheapest model per real cartridge for

@@ -40,9 +40,9 @@ import (
 	"sync"
 	"time"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/proc"
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 // ServeKind is what a served copy of the app is for. It reaches the serve

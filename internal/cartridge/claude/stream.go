@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"slop-cannon/internal/cartridge"
+	"github.com/otwarteklatki/swarm-cannon/internal/cartridge"
 )
 
 // Limits on what the parser keeps from a session so a chatty run cannot grow

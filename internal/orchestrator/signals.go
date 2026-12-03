@@ -27,10 +27,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"slop-cannon/internal/agents"
-	"slop-cannon/internal/domain"
-	"slop-cannon/internal/proc"
-	"slop-cannon/internal/textsafe"
+	"github.com/otwarteklatki/swarm-cannon/internal/agents"
+	"github.com/otwarteklatki/swarm-cannon/internal/domain"
+	"github.com/otwarteklatki/swarm-cannon/internal/proc"
+	"github.com/otwarteklatki/swarm-cannon/internal/textsafe"
 )
 
 // SignalsReading is one run of the signals command: what it printed (the
