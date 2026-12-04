@@ -487,6 +487,12 @@ type BeadInput struct {
 type Patch struct {
 	// Status sets the bd status (`-s`); empty means unchanged.
 	Status domain.BeadState
+	// Title replaces the title (`--title`); nil means unchanged.
+	Title *string
+	// Description replaces the description (`--description`); nil means unchanged.
+	Description *string
+	// ExternalRef replaces the external reference (`--external-ref`); nil means unchanged.
+	ExternalRef *string
 	// Assignee sets the assignee (`--assignee`); nil means unchanged and a
 	// pointer to "" clears it (the D-07 release).
 	Assignee *string
@@ -519,7 +525,8 @@ type Patch struct {
 
 // IsEmpty reports whether the patch changes nothing.
 func (p Patch) IsEmpty() bool {
-	return p.Status == "" && p.Assignee == nil && p.Priority == nil && p.Acceptance == nil &&
+	return p.Status == "" && p.Title == nil && p.Description == nil && p.ExternalRef == nil &&
+		p.Assignee == nil && p.Priority == nil && p.Acceptance == nil &&
 		p.Parent == nil && len(p.SetMetadata) == 0 && len(p.Metadata) == 0 && len(p.UnsetMetadata) == 0 &&
 		len(p.AddLabels) == 0 && len(p.RemoveLabels) == 0
 }

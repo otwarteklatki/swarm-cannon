@@ -126,7 +126,11 @@ func (a *Adapter) Args(spec cartridge.RunSpec) []string {
 		args = append(args, flagMaxTurns, strconv.Itoa(spec.MaxTurns))
 	}
 	if spec.ToolPolicy.AllowsBrowser() {
-		args = append(args, ToolFlags(spec.ToolPolicy)...)
+		if spec.Browser != nil && spec.Browser.DiagnosticTools {
+			args = append(args, browseToolFlags(true)...)
+		} else {
+			args = append(args, ToolFlags(spec.ToolPolicy)...)
+		}
 		if spec.Browser != nil {
 			args = append(args, flagMCPConfig, BrowserConfigPath(*spec.Browser), flagStrictMCPConfig)
 		}
@@ -139,6 +143,32 @@ func (a *Adapter) Args(spec cartridge.RunSpec) []string {
 
 // WebTools are the CLI's read-only web tools a RunSpec with Web set may use.
 var WebTools = []string{"WebSearch", "WebFetch"}
+
+// browseToolFlags builds ToolBrowse flags with optional read-only diagnostic
+// tools moved from BrowserWithheldTools into the allowed set.
+func browseToolFlags(diagnostics bool) []string {
+	if !diagnostics {
+		return ToolFlags(cartridge.ToolBrowse)
+	}
+	diag := make(map[string]bool, len(BrowserDiagnosticTools))
+	for _, t := range BrowserDiagnosticTools {
+		diag[t] = true
+	}
+	allowedTools := append(append([]string(nil), BrowserTools...), BrowserDiagnosticTools...)
+	withheld := make([]string, 0, len(BrowserWithheldTools))
+	for _, t := range BrowserWithheldTools {
+		if !diag[t] {
+			withheld = append(withheld, t)
+		}
+	}
+	allowed := append(append([]string(nil), ReadOnlyShell...), BrowserToolRules(allowedTools)...)
+	denied := append(append(append([]string(nil), editTools...), WebTools...), BrowserToolRules(withheld)...)
+	return []string{
+		flagPermissionMode, permissionModeNoAsk,
+		flagAllowedTools, strings.Join(allowed, ","),
+		flagDisallowedTools, strings.Join(denied, ","),
+	}
+}
 
 // withWebTools adds WebTools to the allowed tools in flags when web is set.
 // They join the existing --allowedTools value rather than a second flag, so

@@ -62,6 +62,13 @@ var BrowserWithheldTools = []string{
 	"browser_console_messages", "browser_network_requests", "browser_network_request",
 }
 
+// BrowserDiagnosticTools are read-only console and network inspection tools
+// optionally enabled when cartridge.Browser.DiagnosticTools is true (e.g. for
+// site walks checking JS console errors and HTTP failures).
+var BrowserDiagnosticTools = []string{
+	"browser_console_messages", "browser_network_requests",
+}
+
 // BrowserToolRules turns the server's tool names into Claude Code
 // permission rules for the server registered as BrowserServerName.
 func BrowserToolRules(tools []string) []string {

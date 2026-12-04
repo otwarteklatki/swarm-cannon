@@ -736,6 +736,8 @@ type PRSpec struct {
 	// Labels are attached to the pull request; missing ones are created in
 	// the repository first.
 	Labels []string
+	// Draft opens the pull request as a draft (`--draft`).
+	Draft bool
 }
 
 // CreatePR opens a pull request with "gh pr create". Every label in
@@ -765,6 +767,9 @@ func (g *GH) CreatePR(ctx context.Context, spec PRSpec) (pr *PullRequest, warnin
 		body = PRMarker + "\n"
 	}
 	args := []string{"pr", "create", "--head", spec.Head, "--base", spec.Base, "--title", spec.Title, "--body-file", "-"}
+	if spec.Draft {
+		args = append(args, "--draft")
+	}
 	for _, label := range labels {
 		args = append(args, "--label", label)
 	}
@@ -779,6 +784,20 @@ func (g *GH) CreatePR(ctx context.Context, spec PRSpec) (pr *PullRequest, warnin
 	pr.Title, pr.HeadRef, pr.BaseRef = spec.Title, spec.Head, spec.Base
 	pr.Labels = append(pr.Labels, labels...)
 	return pr, warning, nil
+}
+
+// ClosePR closes pull request number without merging (`gh pr close <n>`),
+// optionally leaving comment on the pull request.
+func (g *GH) ClosePR(ctx context.Context, number int, comment string) error {
+	if number <= 0 {
+		return fmt.Errorf("gitx: ClosePR: invalid pull request number %d", number)
+	}
+	args := []string{"pr", "close", fmt.Sprint(number)}
+	if strings.TrimSpace(comment) != "" {
+		args = append(args, "--comment", comment)
+	}
+	_, err := g.run(ctx, "", args...)
+	return err
 }
 
 // parseCreatedPR extracts the pull request URL and number from the output

@@ -27,6 +27,9 @@ type Options struct {
 	// ReadOnly prepends `--readonly` to every call, so writes fail with
 	// ErrReadOnly (the agent shim contract, P3-09).
 	ReadOnly bool
+	// BeadsDir, when set, passes BEADS_DIR to every bd invocation so a
+	// central beads tracker can serve multiple repositories.
+	BeadsDir string
 }
 
 // Client is the one writer of a repository's beads database (D-21). Every
@@ -40,6 +43,7 @@ type Options struct {
 // and the orchestrator's update never overlap either.
 type Client struct {
 	repo     string
+	beadsDir string
 	actor    string
 	timeout  time.Duration
 	logger   *slog.Logger
@@ -54,6 +58,7 @@ type Client struct {
 func New(repo string, opts Options) *Client {
 	c := &Client{
 		repo:     repo,
+		beadsDir: opts.BeadsDir,
 		actor:    opts.Actor,
 		timeout:  opts.Timeout,
 		logger:   opts.Logger,
@@ -93,7 +98,14 @@ func (c *Client) WithActor(actor string) *Client {
 
 // options builds the CallOptions for one call.
 func (c *Client) options(stdin io.Reader) CallOptions {
-	return CallOptions{Repo: c.repo, Actor: c.actor, Timeout: c.timeout, Stdin: stdin, ReadOnly: c.readOnly}
+	return CallOptions{
+		Repo:     c.repo,
+		BeadsDir: c.beadsDir,
+		Actor:    c.actor,
+		Timeout:  c.timeout,
+		Stdin:    stdin,
+		ReadOnly: c.readOnly,
+	}
 }
 
 // run executes `bd -C <repo> <args>` while holding the mutex and returns

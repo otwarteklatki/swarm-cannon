@@ -217,6 +217,15 @@ func (c *Client) Update(ctx context.Context, id domain.BeadID, p Patch) (Issue, 
 	if p.Status != "" {
 		args = append(args, "-s", string(p.Status))
 	}
+	if p.Title != nil {
+		args = append(args, "--title", *p.Title)
+	}
+	if p.Description != nil {
+		args = append(args, "--description", *p.Description)
+	}
+	if p.ExternalRef != nil {
+		args = append(args, "--external-ref", *p.ExternalRef)
+	}
 	if p.Assignee != nil {
 		args = append(args, "--assignee", *p.Assignee)
 	}
